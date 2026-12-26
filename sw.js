@@ -12,7 +12,8 @@ var META = 'mgb-meta';               // 只记录哪些更新已经处理过，�
 var BASE = new URL('./', self.location.href).pathname;
 // 每次真正更新的游戏单独列在这里（只删更新游戏的旧 HTML，不删其它游戏、不删没变的资源）
 var MEDIA_INVALIDATIONS = {
-  'games-20261226-v39': ['games/moying/index.html', 'games/mahjong/index.html']
+  'games-20261226-v39': ['games/moying/index.html', 'games/mahjong/index.html'],
+  'games-20261226-v40': ['games/moying/index.html']
 };
 
 self.addEventListener('install', function () {
