@@ -20,7 +20,7 @@
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
   var CDN_REF = 'site-v40b';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
-  // 资源镜像池：7 个 jsDelivr 边缘域名分流并发下载（每个独立连接），每个资源从不同域名起步，失败时顺延切换；raw 只做最后兜底
+  // 资源镜像池：10 个 jsDelivr 边缘/加速域名分流并发下载（每个独立连接），每个资源从不同域名起步，失败时顺延切换；raw 只做最后兜底
   var MIRROR_HOSTS = [
     CDN_ROOT,
     'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
@@ -28,7 +28,10 @@
     'https://fastly.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
     'https://originfastly.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
     'https://jsdelivr.b-cdn.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
-    'https://quantil.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/'
+    'https://quantil.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://cdn.jsdmirror.com/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://cdn.jsdmirror.cn/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://jsd.onmicrosoft.cn/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/'
   ];
   var MIRROR_FALLBACK = 'https://raw.githubusercontent.com/qwe123456qaz/mini-game-box/' + CDN_REF + '/';
 
