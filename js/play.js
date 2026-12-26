@@ -18,7 +18,7 @@
   var ASSET_VER_OVERRIDE = {};
   var LEGACY_MEDIA_CACHE = 'mgb-media-v1';
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
-  var CDN_REF = 'site-v40';
+  var CDN_REF = 'site-v40b';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
 
   var $frame = document.getElementById('frame');
@@ -444,7 +444,8 @@
     // 有 SW 的环境走 CacheStorage（按同源原始地址存，下次 SW 直接命中）；微信无 SW 环境存 IndexedDB
     function cacheAssetBlob(entry, blob) {
       if (useIdbAssets || !hasCaches || typeof Response === 'undefined') return;
-      var key = cacheNameFor(entry.rel);
+      var key = '';
+      try { var ku = new URL('games/' + game.slug + '/' + entry.rel, BASE_URL); key = ku.origin + ku.pathname; } catch (e) { }
       if (!key) return;
       cacheOpenP.then(function (cache) {
         if (!cache) return;
