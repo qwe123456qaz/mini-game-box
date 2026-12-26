@@ -429,6 +429,8 @@
   }
   function prefetchGame(slug, urgent) {
     if (!slug || isWarm(slug) || !connOk()) return;
+    // 没有 SW 的环境（例如微信内置浏览器）：首页预热只能走慢速 GitHub 主线，既写不进缓存又会在用户点开游戏时抢带宽，直接跳过
+    if (!(navigator.serviceWorker && navigator.serviceWorker.controller)) return;
     if (prefetched[slug]) return;
     var found = null;
     for (var i = 0; i < queue.length; i++) if (queue[i].slug === slug) found = queue[i];
