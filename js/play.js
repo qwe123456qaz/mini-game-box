@@ -20,11 +20,15 @@
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
   var CDN_REF = 'site-v40b';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
-  // 资源镜像池：三个 jsDelivr 线路分流并发下载；每个资源从不同镜像起步，失败时再顺延切换；raw 只做最后兜底
+  // 资源镜像池：7 个 jsDelivr 边缘域名分流并发下载（每个独立连接），每个资源从不同域名起步，失败时顺延切换；raw 只做最后兜底
   var MIRROR_HOSTS = [
     CDN_ROOT,
     'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
-    'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/'
+    'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://fastly.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://originfastly.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://jsdelivr.b-cdn.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://quantil.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/'
   ];
   var MIRROR_FALLBACK = 'https://raw.githubusercontent.com/qwe123456qaz/mini-game-box/' + CDN_REF + '/';
 
@@ -333,10 +337,11 @@
       // 微信等无 SW 环境：GitHub 主线在国内极慢，HTML 直接从三条 jsDelivr 镜像错峰抢速
       sources = [
         { url: MIRROR_HOSTS[1] + rel, same: false },
-        { url: MIRROR_HOSTS[0] + rel, same: false },
-        { url: MIRROR_HOSTS[2] + rel, same: false }
+        { url: MIRROR_HOSTS[3] + rel, same: false },
+        { url: MIRROR_HOSTS[2] + rel, same: false },
+        { url: MIRROR_HOSTS[0] + rel, same: false }
       ];
-      delays = [150, 450];
+      delays = [120, 300, 600];
     } else {
       sources = [
         { url: primary, same: true },
@@ -548,13 +553,13 @@
           var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           if (ctrl) ctrls.push(ctrl);
           var idleTimer = null;
-          function armIdle() {
+          function armIdle(ms) {
             if (!ctrl) return;
             if (idleTimer) clearTimeout(idleTimer);
-            idleTimer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, 10000);
+            idleTimer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, ms || 10000);
             timers.push(idleTimer);
           }
-          armIdle();
+          armIdle(4000);
           var s = sources[idx];
           fetchAssetSource(s.url, s.same, entry, function (n) {
             if (settled) return;
@@ -609,7 +614,7 @@
       });
     }
     var workers = [];
-    for (var w = 0; w < Math.min(16, assetEntries.length); w++) workers.push(worker());
+    for (var w = 0; w < Math.min(20, assetEntries.length); w++) workers.push(worker());
     return Promise.all(workers).then(function () {
       var out = html;
       Object.keys(assetUrls).sort(function (a, b) { return b.length - a.length; }).forEach(function (rel) {
