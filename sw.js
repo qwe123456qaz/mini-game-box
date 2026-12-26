@@ -90,6 +90,19 @@ self.addEventListener('activate', function (e) {
       }
     } catch (err) { }
     await self.clients.claim();
+    // 老用户升级到新 SW 时，立刻把两个页面壳刷成线上当前版本，避免下一次打开仍拿到旧页头/旧 favicon
+    if (!SKIP_MEDIA_INVALIDATIONS) {
+      try {
+        var sh = await shellCache();
+        await Promise.all(['index.html', 'play.html'].map(async function (page) {
+          var pu = new URL(page, self.location.href);
+          try {
+            var pr = await fetch(pu.href, { credentials: 'same-origin', cache: 'no-cache' });
+            if (pr && pr.ok && pr.status === 200) await sh.put(keyOf(pu), pr.clone());
+          } catch (err) { }
+        }));
+      } catch (err) { }
+    }
   })());
 });
 
