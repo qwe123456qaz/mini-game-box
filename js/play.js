@@ -17,6 +17,9 @@
   // 游戏资源未变时资产版本保持 v1，只按 HTML 版本换页面，避免把墨影 20 张没变的图重下一遍
   var ASSET_VER_OVERRIDE = {};
   var LEGACY_MEDIA_CACHE = 'mgb-media-v1';
+  // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
+  var CDN_REF = 'site-v40';
+  var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
 
   var $frame = document.getElementById('frame');
   var $title = document.getElementById('p-title');
@@ -312,12 +315,11 @@
   }
   function loadGameHtmlRace(rel) {
     var primary = new URL(rel, BASE_URL).href;
-    var cdnRoot = 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@main/';
     var sources = [
       { url: primary, same: true },
-      { url: cdnRoot + rel, same: false },
-      { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@main/' + rel, same: false },
-      { url: 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@main/' + rel, same: false }
+      { url: CDN_ROOT + rel, same: false },
+      { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false },
+      { url: 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false }
     ];
     var delays = [1200, 2600, 4200];
     return new Promise(function (resolve) {
@@ -439,61 +441,121 @@
     if (!assetEntries.length) return Promise.resolve(html);
     var baseDir = new URL('games/' + game.slug + '/', BASE_URL).href;
     var cursor = 0;
-    function fetchFromNetwork(entry, attempt, reqUrl, high) {
-      var opts = { credentials: 'same-origin', priority: high ? 'high' : 'auto' };
-      return fetch(reqUrl, opts).then(function (res) {
+    // 有 SW 的环境走 CacheStorage（按同源原始地址存，下次 SW 直接命中）；微信无 SW 环境存 IndexedDB
+    function cacheAssetBlob(entry, blob) {
+      if (useIdbAssets || !hasCaches || typeof Response === 'undefined') return;
+      var key = cacheNameFor(entry.rel);
+      if (!key) return;
+      cacheOpenP.then(function (cache) {
+        if (!cache) return;
+        try { cache.put(new Request(key), new Response(blob, { headers: { 'Content-Type': blob.type || mimeOf(entry.rel) } })).catch(function () { }); } catch (e) { }
+      }).catch(function () { });
+    }
+    function fetchAssetSource(src, sameOrigin, entry, onBytes, ctrl) {
+      var init = { priority: critAssets.indexOf(entry.rel) >= 0 ? 'high' : 'auto' };
+      if (sameOrigin) init.credentials = 'same-origin';
+      else { init.credentials = 'omit'; init.mode = 'cors'; }
+      if (ctrl) init.signal = ctrl.signal;
+      return fetch(src, init).then(function (res) {
         if (!res || !res.ok) throw new Error('http ' + (res && res.status));
         if (res.body && typeof res.body.getReader === 'function') {
           var reader = res.body.getReader(), chunks = [], got = 0;
           return (function pump() {
             return reader.read().then(function (ch) {
               if (ch.done) {
-                entry.got = got;
-                recalcAssetsLoaded();
-                var blob = new Blob(chunks, { type: res.headers.get('content-type') || mimeOf(entry.rel) });
-                idbPutAsset(entry.rel, blob);
-                return blob;
+                if (onBytes) onBytes(got);
+                return new Blob(chunks, { type: res.headers.get('content-type') || mimeOf(entry.rel) });
               }
               if (ch.value) {
                 chunks.push(ch.value);
                 got += ch.value.length;
-                entry.got = got;
-                recalcAssetsLoaded();
+                if (onBytes) onBytes(got);
               }
               return pump();
             });
           })();
         }
         return res.blob().then(function (blob) {
-          entry.got = blob.size || entry.size || 0;
-          recalcAssetsLoaded();
-          idbPutAsset(entry.rel, blob);
+          if (onBytes) onBytes(blob.size || 0);
           return blob;
         });
-      }).catch(function () {
-        if (attempt < 1) {
-          entry.got = 0;
-          recalcAssetsLoaded();
-          return fetchFromNetwork(entry, attempt + 1, reqUrl, high);
-        }
-        return null;
       });
     }
-    function fetchOne(entry, attempt) {
-      var reqUrl = new URL(entry.rel, baseDir).href;
-      var high = critAssets.indexOf(entry.rel) >= 0;
+    // 单个资源同样多线路赛跑：GitHub 主线慢或失败时自动并行走 gcore 镜像，按实际字节取进展最快的一条，谁先下完用谁
+    function fetchAssetRace(entry, attempt) {
+      var primary = new URL(entry.rel, baseDir).href;
+      var sources = [
+        { url: primary, same: true },
+        { url: CDN_ROOT + 'games/' + game.slug + '/' + entry.rel, same: false }
+      ];
+      var delays = [800];
+      return new Promise(function (resolve) {
+        var settled = false, launched = {}, failed = 0, gotBy = [];
+        var ctrls = [], timers = [];
+        function clearAll() {
+          for (var ti = 0; ti < timers.length; ti++) clearTimeout(timers[ti]);
+          for (var ci = 0; ci < ctrls.length; ci++) { try { ctrls[ci].abort(); } catch (e) { } }
+        }
+        function finish(blob) {
+          if (settled) return;
+          settled = true;
+          clearAll();
+          if (blob) {
+            entry.got = entry.size || blob.size || 0;
+            idbPutAsset(entry.rel, blob);
+            cacheAssetBlob(entry, blob);
+            recalcAssetsLoaded();
+            resolve(blob);
+          } else {
+            entry.got = 0;
+            recalcAssetsLoaded();
+            if (attempt < 1) resolve(fetchAssetRace(entry, attempt + 1));
+            else resolve(null);
+          }
+        }
+        function launch(idx) {
+          if (settled || launched[idx] || idx >= sources.length) return;
+          launched[idx] = true;
+          var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+          if (ctrl) ctrls.push(ctrl);
+          timers.push(setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) { } }, 20000));
+          var s = sources[idx];
+          fetchAssetSource(s.url, s.same, entry, function (n) {
+            if (settled) return;
+            if (n > (gotBy[idx] || 0)) gotBy[idx] = n;
+            var best = 0;
+            for (var j = 0; j < gotBy.length; j++) if ((gotBy[j] || 0) > best) best = gotBy[j];
+            var shown = entry.size ? Math.min(entry.size, best) : best;
+            if (shown > entry.got) { entry.got = shown; recalcAssetsLoaded(); }
+          }, ctrl).then(function (blob) {
+            if (settled) return;
+            if (blob && entry.size && blob.size && Math.abs(blob.size - entry.size) > 0) throw new Error('bad size ' + blob.size);
+            finish(blob || null);
+          }).catch(function () {
+            if (settled) return;
+            failed++;
+            if (failed >= sources.length) finish(null);
+            else launch(idx + 1);
+          });
+        }
+        launch(0);
+        timers.push(setTimeout(function () { launch(1); }, delays[0]));
+      });
+    }
+    function fetchOne(entry) {
       return idbGetAsset(entry.rel).then(function (cached) {
         if (cached && cached.size === (entry.size || cached.size)) {
           entry.got = cached.size;
           recalcAssetsLoaded();
           return cached;
         }
-        return fetchFromNetwork(entry, attempt, reqUrl, high);
+        return fetchAssetRace(entry, 0);
       });
-    }    function worker() {
+    }
+    function worker() {
       if (cursor >= assetEntries.length) return Promise.resolve();
       var entry = assetEntries[cursor++];
-      return fetchOne(entry, 0).then(function (blob) {
+      return fetchOne(entry).then(function (blob) {
         if (blob) {
           try {
             var u = URL.createObjectURL(blob);
