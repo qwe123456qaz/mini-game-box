@@ -16,7 +16,10 @@ var MEDIA_INVALIDATIONS = {
   'games-20261226-v40': ['games/moying/index.html']
 };
 
+// 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删
+var SKIP_MEDIA_INVALIDATIONS = false;
 self.addEventListener('install', function () {
+  try { SKIP_MEDIA_INVALIDATIONS = !self.registration.active; } catch (e) { SKIP_MEDIA_INVALIDATIONS = false; }
   self.skipWaiting();
 });
 
@@ -70,6 +73,10 @@ self.addEventListener('activate', function (e) {
       for (var tag of Object.keys(MEDIA_INVALIDATIONS)) {
         var markKey = keyOf(new URL(BASE + '__sw-invalidated/' + tag, self.location.origin));
         if (await meta.match(markKey)) continue;
+        if (SKIP_MEDIA_INVALIDATIONS) {
+          try { await meta.put(markKey, new Response('1')); } catch (err) { }
+          continue;
+        }
         for (var rel of MEDIA_INVALIDATIONS[tag]) {
           var rk = keyOf(new URL(BASE + rel, self.location.origin));
           for (var cn of [MEDIA].concat(LEGACY_MEDIA)) {
