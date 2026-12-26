@@ -334,7 +334,7 @@
       { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false },
       { url: 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false }
     ];
-    var delays = [350, 1000, 1700];
+    var delays = [150, 500, 900];
     return new Promise(function (resolve) {
       var done = false, launched = {}, timers = [], ctrls = [], gotBySource = [], failed = 0;
       function finish(result) {
@@ -503,8 +503,8 @@
       var sources = [{ url: primary, same: true }];
       for (var hi = 0; hi < MIRROR_HOSTS.length; hi++) sources.push({ url: MIRROR_HOSTS[(start + hi) % MIRROR_HOSTS.length] + relPath, same: false });
       sources.push({ url: MIRROR_FALLBACK + relPath, same: false });
-      // 同源主线优先（命中 SW/浏览器缓存时最快）；350ms 未完成立刻并行当前资源分配到的高速镜像；失败/超时再顺延到下一个镜像
-      var delays = [350];
+      // 同源主线优先（命中 SW/浏览器缓存时最快）；350ms 未完成立刻并行当前资源分配到的高速镜像；若该镜像 0.6s 后仍未下完，再并行第二条镜像抢速度，谁先下完用谁
+      var delays = [350, 950, 1600];
       return new Promise(function (resolve) {
         var settled = false, launched = {}, failed = 0, gotBy = [];
         var ctrls = [], timers = [];
@@ -564,8 +564,12 @@
           });
         }
         launch(0);
-        // 主线 0.8s 还没下完就并行启动 gcore；其余镜像只在当前线路失败时依次接管，避免同时打爆 CDN 被限流
-        timers.push(setTimeout(function () { launch(1); }, delays[0]));
+        // 多镜像同时对同一资源抢速度（主线路 0.35s 未完成开第一条镜像，之后按梯度开启其余镜像）；raw 只在前三条线路都失败时兜底
+        for (var di = 1; di <= delays.length && di < sources.length - 1; di++) {
+          (function (idx) {
+            timers.push(setTimeout(function () { launch(idx); }, delays[idx - 1]));
+          })(di);
+        }
       });
     }
     function fetchOne(entry) {
@@ -593,7 +597,7 @@
       });
     }
     var workers = [];
-    for (var w = 0; w < Math.min(12, assetEntries.length); w++) workers.push(worker());
+    for (var w = 0; w < Math.min(16, assetEntries.length); w++) workers.push(worker());
     return Promise.all(workers).then(function () {
       var out = html;
       Object.keys(assetUrls).sort(function (a, b) { return b.length - a.length; }).forEach(function (rel) {
