@@ -335,24 +335,18 @@
   }
   function loadGameHtmlRace(rel) {
     var primary = new URL(rel, BASE_URL).href;
-    var sources, delays;
+    // 优先用速度快的镜像顺序：testingcf / fastly / cdn / gcore / 国内加速等，全部失败或过慢时最终兜底回同源主线和 raw
+    var fastOrder = [1, 3, 2, 0, 9, 8, 5, 7, 4, 6];
+    var sources = [], delays, i;
     if (useIdbAssets) {
-      // 微信等无 SW 环境：GitHub 主线在国内极慢，HTML 直接从三条 jsDelivr 镜像错峰抢速
-      sources = [
-        { url: MIRROR_HOSTS[1] + rel, same: false },
-        { url: MIRROR_HOSTS[3] + rel, same: false },
-        { url: MIRROR_HOSTS[2] + rel, same: false },
-        { url: MIRROR_HOSTS[0] + rel, same: false }
-      ];
-      delays = [120, 300, 600];
+      // 微信等无 SW 环境：先错峰并行高速镜像，最坏情况仍会试完全部 10 条镜像并回退同源主线
+      for (i = 0; i < fastOrder.length; i++) sources.push({ url: MIRROR_HOSTS[fastOrder[i]] + rel, same: false });
+      sources.push({ url: primary, same: true });
+      delays = [120, 300, 600, 1200, 2000, 3000, 4500, 6500, 9000, 12000];
     } else {
-      sources = [
-        { url: primary, same: true },
-        { url: MIRROR_HOSTS[0] + rel, same: false },
-        { url: MIRROR_HOSTS[1] + rel, same: false },
-        { url: MIRROR_HOSTS[2] + rel, same: false }
-      ];
-      delays = [150, 500, 900];
+      sources.push({ url: primary, same: true });
+      for (i = 0; i < fastOrder.length; i++) sources.push({ url: MIRROR_HOSTS[fastOrder[i]] + rel, same: false });
+      delays = [150, 500, 900, 1500, 2200, 3000, 4000, 5500, 7500, 10000];
     }
     return new Promise(function (resolve) {
       var done = false, launched = {}, timers = [], ctrls = [], gotBySource = [], failed = 0;
@@ -383,7 +377,7 @@
           }
         }, ctrl).then(function (html) {
           if (done) return;
-          finish({ html: html, source: (idx === 0 && !useIdbAssets) ? 'github' : 'mirror' + idx });
+          finish({ html: html, source: (idx === 0 && !useIdbAssets) ? 'github' : (s.same ? 'github' : 'mirror' + idx) });
         }).catch(function () {
           if (done) return;
           failed++;
@@ -524,6 +518,8 @@
       if (!useIdbAssets) sources.push({ url: primary, same: true });
       for (var hi = 0; hi < MIRROR_HOSTS.length; hi++) sources.push({ url: MIRROR_HOSTS[(start + hi) % MIRROR_HOSTS.length] + relPath, same: false });
       sources.push({ url: MIRROR_FALLBACK + relPath, same: false });
+      // 最后兜底回同源主线：即使全部外网镜像都不可用，仍能靠 GitHub Pages 原地址把游戏拉下来
+      if (useIdbAssets) sources.push({ url: primary, same: true });
       var delays = useIdbAssets ? [3500, 7000] : [350, 2500];
       return new Promise(function (resolve) {
         var settled = false, launched = {}, failed = 0, gotBy = [];
