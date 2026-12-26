@@ -20,6 +20,13 @@
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
   var CDN_REF = 'site-v40b';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
+  // 资源镜像池：多个域名分流并发下载；每个资源从不同镜像起步，失败时按顺序切换
+  var MIRROR_HOSTS = [
+    CDN_ROOT,
+    'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
+    'https://raw.githubusercontent.com/qwe123456qaz/mini-game-box/' + CDN_REF + '/'
+  ];
 
   var $frame = document.getElementById('frame');
   var $title = document.getElementById('p-title');
@@ -139,7 +146,13 @@
   var heavy = critAssets.length > 0;
   var safeSrc = !!SRCDOC_SAFE[game.slug];
   assetEntries = assetKeys.map(function (rel) { return { rel: rel, size: assetsDef[rel] || 0, got: 0 }; });
-  assetEntries.sort(function (a, b) { return (critAssets.indexOf(a.rel) >= 0 ? 0 : 1) - (critAssets.indexOf(b.rel) >= 0 ? 0 : 1); });
+  assetEntries.sort(function (a, b) {
+    var ca = critAssets.indexOf(a.rel) >= 0 ? 0 : 1;
+    var cb = critAssets.indexOf(b.rel) >= 0 ? 0 : 1;
+    if (ca !== cb) return ca - cb;
+    return (b.size || 0) - (a.size || 0);
+  });
+  for (var ami = 0; ami < assetEntries.length; ami++) assetEntries[ami].mi = ami;
   var MEDIA_CACHE = window.MGB_MEDIA_CACHE || 'mgb-media-v2';
   function postSW(msg) {
     try { if (navigator.serviceWorker && navigator.serviceWorker.controller) navigator.serviceWorker.controller.postMessage(msg); } catch (e) { }
@@ -321,7 +334,7 @@
       { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false },
       { url: 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false }
     ];
-    var delays = [1200, 2600, 4200];
+    var delays = [350, 1000, 1700];
     return new Promise(function (resolve) {
       var done = false, launched = {}, timers = [], ctrls = [], gotBySource = [], failed = 0;
       function finish(result) {
@@ -486,13 +499,11 @@
     function fetchAssetRace(entry, attempt) {
       var primary = new URL(entry.rel, baseDir).href;
       var relPath = 'games/' + game.slug + '/' + entry.rel;
-      var sources = [
-        { url: primary, same: true },
-        { url: CDN_ROOT + relPath, same: false },
-        { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + relPath, same: false },
-        { url: 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + relPath, same: false }
-      ];
-      var delays = [800];
+      var start = (entry.mi || 0) % MIRROR_HOSTS.length;
+      var sources = [{ url: primary, same: true }];
+      for (var hi = 0; hi < MIRROR_HOSTS.length; hi++) sources.push({ url: MIRROR_HOSTS[(start + hi) % MIRROR_HOSTS.length] + relPath, same: false });
+      // 同源主线优先（命中 SW/浏览器缓存时最快）；350ms 未完成立刻并行当前资源分配到的高速镜像；失败/超时再顺延到下一个镜像
+      var delays = [350];
       return new Promise(function (resolve) {
         var settled = false, launched = {}, failed = 0, gotBy = [];
         var ctrls = [], timers = [];
@@ -581,7 +592,7 @@
       });
     }
     var workers = [];
-    for (var w = 0; w < Math.min(5, assetEntries.length); w++) workers.push(worker());
+    for (var w = 0; w < Math.min(12, assetEntries.length); w++) workers.push(worker());
     return Promise.all(workers).then(function () {
       var out = html;
       Object.keys(assetUrls).sort(function (a, b) { return b.length - a.length; }).forEach(function (rel) {
