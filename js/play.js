@@ -524,7 +524,7 @@
       if (!useIdbAssets) sources.push({ url: primary, same: true });
       for (var hi = 0; hi < MIRROR_HOSTS.length; hi++) sources.push({ url: MIRROR_HOSTS[(start + hi) % MIRROR_HOSTS.length] + relPath, same: false });
       sources.push({ url: MIRROR_FALLBACK + relPath, same: false });
-      var delays = useIdbAssets ? [] : [350];
+      var delays = useIdbAssets ? [3500, 7000] : [350, 2500];
       return new Promise(function (resolve) {
         var settled = false, launched = {}, failed = 0, gotBy = [];
         var ctrls = [], timers = [];
@@ -584,7 +584,7 @@
           });
         }
         launch(0);
-        // 只有当前线路失败/超时才切换下一条线路，避免同一资源重复下载多条占满带宽；raw 只在全部 jsDelivr 失败时兜底
+        // 正常情况下一个资源只走分到的那条镜像，避免重复下载占带宽；若 3.5s 还没下完（镜像过慢/卡住）就并行下一条镜像抢速度，7s 再补一条，谁先下完用谁；raw 只在全部 jsDelivr 失败时兜底
         for (var di = 1; di <= delays.length && di < sources.length - 1; di++) {
           (function (idx) {
             timers.push(setTimeout(function () { launch(idx); }, delays[idx - 1]));
