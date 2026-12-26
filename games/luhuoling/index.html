@@ -1,0 +1,2116 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0b0908">
+<title>炉火令 · 铸剑二十一日</title>
+<style>
+:root{--bg:#0b0908;--panel:#161210;--line:rgba(233,197,150,.14);--txt:#e9dfcc;--dim:#a2957f;--dim2:#7d7263;--gold:#e0a955;--gold2:#ffd9a3;--red:#c2453a;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--txt);font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;}
+body{min-height:100vh;background:radial-gradient(1200px 600px at 12% -10%,rgba(255,150,60,.10),transparent 70%),radial-gradient(900px 500px at 90% 0%,rgba(120,60,30,.10),transparent 70%),linear-gradient(180deg,#0b0908,#080706 60%,#0a0807);}
+body::after{content:"";position:fixed;inset:0;pointer-events:none;opacity:.3;background-image:radial-gradient(rgba(255,255,255,.035) 1px,transparent 1px);background-size:3px 3px;}
+button{font-family:inherit;color:inherit;border:0;background:none;cursor:pointer;}
+.app{max-width:1560px;margin:0 auto;padding:14px 18px 40px;position:relative;z-index:1;}
+.hud{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:10px 14px;border:1px solid var(--line);border-radius:14px;background:linear-gradient(180deg,rgba(30,22,17,.92),rgba(18,13,10,.92));}
+.brand{display:flex;align-items:baseline;gap:8px;padding-right:12px;border-right:1px solid var(--line);}
+.brand .n{font-size:19px;font-weight:800;letter-spacing:.16em;color:#f3e3c5;}
+.brand .s{font-size:10px;letter-spacing:.22em;color:var(--dim2);text-transform:uppercase;}
+.cell{display:flex;align-items:center;gap:7px;font-size:12px;color:var(--dim);}
+.cell .k{font-size:10px;letter-spacing:.12em;color:var(--dim2);}
+.cell .v{font-size:15px;color:#f1e4cb;font-weight:700;font-variant-numeric:tabular-nums;}
+.cell.gold .v{color:var(--gold2);}
+.pips{display:flex;gap:4px;}
+.pip{width:9px;height:9px;border-radius:50%;border:1px solid rgba(233,197,150,.35);}
+.pip.on{background:radial-gradient(circle at 40% 35%,#ffe9bd,#e0a955);border-color:#e0a955;box-shadow:0 0 8px rgba(224,169,85,.7);}
+.quota{flex:1 1 260px;min-width:220px;}
+.quota .top{display:flex;justify-content:space-between;font-size:11px;color:var(--dim);margin-bottom:5px;gap:8px;}
+.qbar{position:relative;height:9px;border-radius:6px;background:#241b15;overflow:hidden;box-shadow:inset 0 1px 3px rgba(0,0,0,.7);}
+.qbar>i{position:absolute;left:0;top:0;bottom:0;width:0;background:linear-gradient(90deg,#8a5b2a,#e0a955 70%,#ffd9a3);transition:width .35s ease;}
+.qbar .tick{position:absolute;top:-2px;bottom:-2px;width:1px;background:rgba(255,225,180,.28);}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;padding:9px 14px;border-radius:10px;font-size:13px;font-weight:600;letter-spacing:.04em;border:1px solid rgba(233,197,150,.22);background:linear-gradient(180deg,#241a14,#1a1310);transition:.15s;white-space:nowrap;}
+.btn:hover{border-color:rgba(233,197,150,.5);}
+.btn:disabled{opacity:.32;pointer-events:none;}
+.btn.gold{background:linear-gradient(180deg,#e0a955,#b97c2f);color:#221508;border-color:#f0c581;box-shadow:0 6px 18px rgba(200,140,50,.22);}
+.btn.dim{opacity:.9;}
+.btn.sm{padding:6px 10px;font-size:12px;border-radius:8px;}
+.grid{display:grid;grid-template-columns:236px minmax(0,1fr) 306px;gap:14px;margin-top:14px;}
+.col{display:flex;flex-direction:column;gap:12px;min-width:0;}
+.panel{background:linear-gradient(180deg,rgba(24,18,15,.94),rgba(17,13,11,.94));border:1px solid var(--line);border-radius:14px;padding:12px;min-width:0;}
+.ph{display:flex;align-items:center;justify-content:space-between;font-size:10px;letter-spacing:.2em;color:var(--dim2);margin-bottom:9px;}
+.ph b{font-size:11px;letter-spacing:.12em;color:var(--dim);}
+.tempwrap{display:flex;gap:12px;align-items:flex-end;}
+.tempcol{position:relative;width:26px;height:152px;border-radius:8px;overflow:hidden;background:#0d0a09;border:1px solid rgba(233,197,150,.12);}
+.tempcol .fill{position:absolute;inset:0;transition:background .3s;}
+.tempcol .tickmark{position:absolute;left:0;right:0;height:1px;background:rgba(255,220,170,.12);}
+.tempnum{font-size:34px;font-weight:800;line-height:1;color:#ffd9a3;font-variant-numeric:tabular-nums;}
+.tempmax{font-size:11px;color:var(--dim2);margin-top:4px;}
+#temp-note{font-size:11px;line-height:1.55;color:var(--dim);margin-top:9px;}
+.swordbox .nm{font-size:15px;font-weight:700;color:#f4e5c9;}
+.swword-lv{font-size:12px;color:var(--gold);font-weight:800;}
+.sw-lv{font-size:12px;color:var(--gold);font-weight:800;}
+.swordval{font-size:26px;font-weight:800;color:#ffd9a3;font-variant-numeric:tabular-nums;margin:6px 0 2px;}
+.swordval small{font-size:11px;color:var(--dim2);font-weight:500;margin-left:4px;}
+.dots{display:flex;gap:4px;margin-top:8px;}
+.dots span{width:11px;height:11px;border-radius:3px;background:#2a201a;border:1px solid rgba(233,197,150,.16);transform:rotate(45deg);}
+.dots span.on{background:radial-gradient(circle,#ffe9bd,#e0a955);border-color:#e0a955;box-shadow:0 0 7px rgba(224,169,85,.65);}
+.frenzy-badge{display:none;margin-top:8px;padding:5px 9px;border-radius:8px;font-size:11px;background:rgba(255,217,163,.12);border:1px solid rgba(255,217,163,.45);color:#ffe9bd;}
+.frenzy-badge.on{display:inline-block;animation:pulse 1.4s infinite;}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 rgba(255,217,163,0);}50%{box-shadow:0 0 14px rgba(255,217,163,.5);}}
+.metaline{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;}
+.chip{font-size:10px;padding:3px 8px;border-radius:999px;border:1px solid var(--line);color:var(--dim);background:#1b1411;}
+.chip.warn{color:#f0b39a;border-color:rgba(194,69,58,.5);}
+.chip.good{color:#ffe9bd;border-color:rgba(224,169,85,.5);}
+.uprow{display:flex;gap:6px;margin-top:9px;}
+.uprow .btn{flex:1;padding:7px 6px;font-size:11px;line-height:1.3;text-align:center;}
+.donate{margin-top:8px;}
+.donate .btn{width:100%;}
+.stage{position:relative;min-height:440px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#0a0807;}
+#anvil{display:block;width:100%;height:100%;position:absolute;inset:0;}
+.result-slot{position:absolute;left:0;right:0;top:26%;pointer-events:none;display:flex;justify-content:center;}
+.result-flash{font-size:44px;font-weight:900;letter-spacing:.12em;animation:flash .95s ease-out forwards;text-shadow:0 4px 30px rgba(0,0,0,.9);}
+@keyframes flash{0%{opacity:0;transform:translateY(14px) scale(.86);}18%{opacity:1;transform:translateY(0) scale(1.06);}100%{opacity:0;transform:translateY(-24px) scale(1);}}
+.picker{position:absolute;inset:0;display:none;flex-direction:column;gap:10px;padding:16px;background:rgba(8,6,5,.96);backdrop-filter:blur(3px);overflow:auto;}
+.picker.on{display:flex;}
+.pick-head{display:flex;align-items:baseline;justify-content:space-between;font-size:12px;letter-spacing:.2em;color:var(--gold);}
+.pick-meta{font-size:11px;letter-spacing:.06em;color:var(--dim2);}
+.pick-sub{font-size:11px;color:var(--dim2);margin-top:-4px;}
+.mat-row{display:flex;gap:8px;flex-wrap:wrap;}
+.mat{flex:1 1 120px;padding:8px 10px;border-radius:10px;border:1px solid rgba(233,197,150,.18);background:#1a1411;text-align:left;transition:.15s;}
+.mat b{display:block;font-size:12px;color:#f0e2c8;}
+.mat span{font-size:10px;color:var(--dim2);}
+.mat.on{border-color:var(--gold);box-shadow:0 0 0 1px rgba(224,169,85,.5);}
+.mat:disabled{opacity:.4;}
+.type-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;}
+.tcard{padding:10px;border-radius:11px;border:1px solid rgba(233,197,150,.18);background:#1a1411;text-align:left;transition:.15s;display:flex;flex-direction:column;gap:4px;}
+.tcard:hover{border-color:rgba(224,169,85,.7);background:#221913;}
+.tcard b{font-size:13px;color:#f2e3c6;}
+.tcard .b{font-size:11px;color:var(--gold2);}
+.tcard .n{font-size:10px;color:var(--dim2);line-height:1.45;}
+.tcard.locked{opacity:.55;}
+.pick-note{font-size:11px;color:var(--dim);margin-top:auto;line-height:1.6;}
+.prob-bar{height:10px;border-radius:6px;background:#241b15;overflow:hidden;margin-bottom:9px;}
+.prow{display:flex;align-items:center;gap:8px;font-size:11px;margin:5px 0;color:var(--dim);}
+.prow .lbl{width:44px;flex:none;}
+.prow .bar{flex:1;height:5px;border-radius:3px;background:#241b15;overflow:hidden;}
+.prow .bar i{display:block;height:100%;}
+.prow .p{width:48px;text-align:right;font-variant-numeric:tabular-nums;color:#e8d7ba;}
+#risk-hint{font-size:11px;color:var(--dim);line-height:1.6;margin-top:8px;min-height:34px;}
+#breath{font-size:10px;color:var(--dim2);line-height:1.5;}
+.actions{display:flex;flex-direction:column;gap:8px;margin-top:10px;}
+.actions .btn{padding:12px 10px;font-size:14px;}
+.hintline{font-size:10px;color:var(--dim2);line-height:1.6;margin-top:6px;}
+.bottom{display:grid;grid-template-columns:1.05fr .95fr 1.15fr 1.1fr;gap:12px;margin-top:12px;}
+.stock-item{display:flex;align-items:center;gap:6px;padding:6px 0;border-bottom:1px dashed rgba(233,197,150,.1);font-size:11px;}
+.stock-item:last-child{border-bottom:0;}
+.stock-item .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+.stock-item .lv{color:var(--gold);font-weight:700;margin-left:3px;}
+.stock-item .vl{color:#ffd9a3;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;}
+.stock-empty,.mini-note{font-size:11px;color:var(--dim2);line-height:1.6;}
+.order{padding:8px;border-radius:10px;border:1px solid rgba(233,197,150,.12);background:#1a1411;margin-bottom:7px;}
+.order .t{display:flex;justify-content:space-between;align-items:center;font-size:12px;gap:6px;}
+.order .t b{color:#f0e2c8;}
+.order .t .rw{color:var(--gold2);font-weight:700;white-space:nowrap;}
+.order .r{font-size:10px;color:var(--dim2);margin:3px 0 6px;}
+.order .row{display:flex;gap:6px;align-items:center;justify-content:space-between;}
+.offer{padding:8px;border-radius:10px;border:1px solid rgba(233,197,150,.12);background:#1a1411;margin-bottom:7px;}
+.offer b{font-size:12px;color:#f0e2c8;}
+.offer .price{float:right;font-size:10px;color:var(--gold);}
+.offer .d{font-size:10px;color:var(--dim2);line-height:1.5;margin:3px 0 6px;}
+.relic-owned{display:inline-block;font-size:10px;padding:2px 7px;border-radius:6px;margin:0 4px 4px 0;background:rgba(224,169,85,.12);border:1px solid rgba(224,169,85,.35);color:var(--gold2);}
+#log{height:152px;overflow:auto;font-size:11px;line-height:1.65;color:var(--dim);}
+#log .hi{color:#ffd9a3;}
+#log .bad{color:#e08a7a;}
+#log .good{color:#a8c98f;}
+.mask{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,3,3,.86);backdrop-filter:blur(4px);z-index:50;}
+.mask.on{display:flex;}
+#howto{z-index:72;}
+.sheet-foot{display:flex;gap:9px;margin-top:16px;}
+.sheet{width:min(560px,100%);max-height:88vh;overflow:auto;padding:20px 22px 22px;border-radius:18px;background:linear-gradient(180deg,#1c1613,#120e0c);border:1px solid rgba(233,197,150,.22);box-shadow:0 30px 80px rgba(0,0,0,.7);}
+.sheet h2{margin:0;font-size:24px;letter-spacing:.06em;color:#f5e6c8;}
+.sheet .kick{font-size:10px;letter-spacing:.28em;color:var(--gold);text-transform:uppercase;margin-bottom:8px;}
+.sheet p{font-size:12.5px;line-height:1.68;color:var(--dim);margin:7px 0;}
+.sheet h3{font-size:12px;letter-spacing:.14em;color:#f0dfbe;margin:14px 0 3px;padding-left:8px;border-left:2px solid rgba(224,169,85,.5);}
+.overstats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:16px 0;}
+.overstats>div{padding:10px;border-radius:10px;background:#1a1411;border:1px solid rgba(233,197,150,.14);text-align:center;}
+.overstats .k{font-size:9px;letter-spacing:.16em;color:var(--dim2);margin-bottom:4px;}
+.overstats .v{font-size:19px;font-weight:800;color:#ffd9a3;font-variant-numeric:tabular-nums;}
+.chooser-list{display:flex;flex-direction:column;gap:7px;margin:12px 0;}
+.chooser-list .btn{justify-content:space-between;text-align:left;}
+.evopts{display:flex;flex-direction:column;gap:8px;margin-top:14px;}
+.evopt{padding:12px;border-radius:11px;border:1px solid rgba(233,197,150,.2);background:#1a1411;text-align:left;transition:.15s;}
+.evopt:hover{border-color:rgba(224,169,85,.65);background:#221913;}
+.evopt b{display:block;font-size:13px;color:#f2e3c6;margin-bottom:3px;}
+.evopt span{font-size:11px;color:var(--dim2);}
+.evopt:disabled{opacity:.4;}
+#start{position:fixed;inset:0;z-index:60;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,430px);align-items:center;gap:30px;padding:40px 5vw;overflow:hidden;
+  background:
+    radial-gradient(560px 300px at 12% 88%,rgba(255,132,44,.20),transparent 72%),
+    radial-gradient(900px 420px at 78% 8%,rgba(255,170,80,.10),transparent 70%),
+    linear-gradient(180deg,#0c0908,#060505);}
+#start.off{display:none;}
+.startcard{width:min(700px,100%);max-height:94vh;overflow:auto;position:relative;z-index:2;}
+.shero{position:relative;height:min(76vh,640px);display:flex;flex-direction:column;align-items:center;justify-content:center;z-index:1;}
+.shero svg{height:calc(100% - 28px);width:auto;filter:drop-shadow(0 24px 60px rgba(255,130,40,.18));}
+.shero .glow{position:absolute;left:50%;top:46%;width:70%;aspect-ratio:1;transform:translate(-50%,-50%);
+  background:radial-gradient(circle,rgba(255,146,56,.30),transparent 64%);filter:blur(6px);}
+.shero .cap{position:static;transform:none;margin:10px 0 0;font-size:10px;letter-spacing:.34em;color:#6a6054;white-space:nowrap;}
+.stitle{font-size:clamp(46px,6.4vw,86px);font-weight:900;letter-spacing:.12em;margin:0;line-height:1;background:linear-gradient(180deg,#fff3d6,#e6b263 52%,#a8692a);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 8px 26px rgba(224,140,60,.22));}
+.sline{width:72px;height:2px;margin:12px 0 2px;background:linear-gradient(90deg,#e0a955,rgba(224,169,85,0));border-radius:2px;}
+.ssub{font-size:11px;letter-spacing:.3em;color:var(--dim2);text-transform:uppercase;margin:6px 0 4px;}
+.sintro{font-size:13px;color:var(--dim);line-height:1.78;max-width:560px;margin:14px 0 16px;}
+.sgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0;}
+.sgrid>div{padding:10px;border-radius:10px;background:#161110;border:1px solid var(--line);text-align:center;}
+.sgrid .k{font-size:9px;letter-spacing:.14em;color:var(--dim2);margin-bottom:4px;}
+.sgrid .v{font-size:17px;font-weight:800;color:#ffd9a3;}
+.sstart{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:6px;}
+.sstart .btn{padding:13px 26px;font-size:15px;}
+.smeta{font-size:11px;color:#7d7263;}
+.sfoot{font-size:10px;color:#5f574c;line-height:1.8;margin-top:16px;letter-spacing:.04em;}
+.smark{display:none;}
+.startcard{position:relative;z-index:1;}
+#start{overflow:hidden;}
+.sunlock{font-size:11px;color:var(--dim2);line-height:1.8;margin-top:12px;}
+.sfiction{margin-top:16px;padding-left:11px;border-left:2px solid rgba(224,169,85,.28);font-size:11.5px;line-height:1.9;color:#786c5c;max-width:540px;letter-spacing:.02em;}
+.sunlock b{color:var(--gold2);}
+.srules{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 16px;}
+.srules>div{padding:10px 11px;border-radius:10px;background:rgba(22,17,16,.9);border:1px solid var(--line);}
+.srules b{display:block;font-size:12px;color:#f0dfbe;letter-spacing:.06em;margin-bottom:4px;}
+.srules span{font-size:10px;color:var(--dim2);line-height:1.55;}
+@media (max-width:1180px){.grid{grid-template-columns:210px minmax(0,1fr) 282px;}.bottom{grid-template-columns:1fr 1fr;}}
+@media (max-width:900px){
+  #start{display:flex;flex-direction:column;padding:0;overflow:auto;}
+  .shero{position:static;height:296px;opacity:1;order:-1;margin:4px 0 0;flex:none;}
+  .shero svg{height:calc(100% - 0px);}
+  .shero .cap{display:none;}
+  .stitle{font-size:56px;}
+  .startcard{margin:0;padding:8px 18px 18px;max-height:none;min-height:0;display:flex;flex-direction:column;}
+  .startcard .sfoot{margin-top:0;padding-top:14px;}
+  .sfiction{margin-top:16px;font-size:11.5px;}
+  .app{padding:10px 10px 28px;}
+  .grid{grid-template-columns:1fr;gap:10px;}
+  .stage{min-height:238px;order:1;border-radius:12px;}
+  .col.right .panel:first-child{padding:10px 11px;}
+  .prow{margin:3px 0;font-size:10.5px;gap:6px;}
+  .prow .lbl{width:34px;}
+  .prow .p{width:40px;}
+  .prow .bar{height:4px;}
+  #risk-hint{font-size:10.5px;margin-top:4px;line-height:1.45;}
+  .actions{gap:7px;margin-top:8px;}
+  .actions .btn{padding:11px 10px;font-size:13.5px;}
+  .panel{padding:10px 11px;}
+  .col.right{order:2;}
+  .col.left{order:3;}
+  .hud{display:grid;grid-template-columns:repeat(3,1fr);gap:9px 6px;padding:10px 12px;}
+  .brand{order:0;grid-column:1/3;grid-row:1;padding-right:0;border-right:0;}
+  .brand .n{font-size:16px;}.brand .s{display:none;}
+  #btn-endday{grid-column:3;grid-row:1;justify-self:end;padding:7px 13px;font-size:12px;margin-left:0;}
+  .hud>.cell:nth-child(2){grid-column:1;grid-row:2;}
+  .hud>.cell:nth-child(3){grid-column:2;grid-row:2;}
+  .hud>.cell:nth-child(4){grid-column:3;grid-row:2;}
+  .cell{order:0;justify-content:flex-start;}
+  .quota{grid-column:1/4;grid-row:3;flex-basis:auto;min-width:0;}
+  .cell .v{font-size:13px;}
+  .tempcol{height:116px;}
+  .bottom{grid-template-columns:1fr;gap:10px;}
+  .picker{position:fixed;inset:0;z-index:40;padding:0 0 6vh;background:#070504;backdrop-filter:none;justify-content:center;gap:0;overflow:auto;}
+  .pick-head{padding:20px 16px 2px;font-size:17px;}
+  .pick-sub{padding:0 16px 12px;font-size:11.5px;margin-top:2px;}
+  .mat-row{padding:0 16px;gap:8px;margin-bottom:12px;}
+  .type-grid{flex:0 0 auto;grid-template-columns:1fr 1fr;grid-auto-rows:auto;padding:0 16px;gap:9px;}
+  .tcard{padding:13px 13px;gap:5px;min-height:104px;justify-content:center;}
+  .tcard b{font-size:15px;}
+  .tcard .b{font-size:12.5px;}
+  .tcard .n{font-size:10.5px;line-height:1.5;}
+  .picker .pick-note{margin-top:14px;padding:0 16px;font-size:11px;}
+  .mat{flex:1 1 0;min-width:0;padding:9px 9px;}
+  .mat b{font-size:12.5px;}
+  .mat span{font-size:9.5px;line-height:1.35;}
+  .result-flash{font-size:34px;}
+  .sgrid{grid-template-columns:1fr 1fr;}
+  .srules{grid-template-columns:1fr;}
+  #log{height:120px;}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;}}
+#prob-bar.danger{animation:bpulse 1.15s ease-in-out infinite;}@keyframes bpulse{0%,100%{filter:brightness(1)}50%{filter:brightness(1.42)}}#btn-hammer.risky{background:linear-gradient(180deg,#b8583c,#8a3a25);color:#fff4e6;box-shadow:0 0 0 1px rgba(224,138,122,.5) inset;}.lots{display:flex;flex-wrap:wrap;gap:3px;margin:9px 0 3px}
+.lot{width:11px;height:11px;border-radius:2px;display:block}
+.lot.break{background:#c2453a}.lot.damage{background:#b07a3c}.lot.hold{background:#6d6a63}.lot.success{background:#d9a441}.lot.great{background:#ffe0a0}
+.lot.hit{outline:2px solid #fff;transform:scale(1.45);box-shadow:0 0 10px #ffd9a3}
+.blow{display:none;position:relative;height:28px;border-radius:4px;overflow:hidden;margin-bottom:9px;background:#1a1310;border:1px solid rgba(233,197,150,.18)}
+.blow.on{display:block}
+.blow-zone{position:absolute;top:0;bottom:0;display:flex;align-items:center;justify-content:center;font-size:10px;color:rgba(255,255,255,.6)}
+.blow-zone.low{left:0;width:40%;background:rgba(109,106,99,.26)}
+.blow-zone.mid{left:40%;width:20%;background:rgba(255,224,160,.24);color:#ffe0a0}
+.blow-zone.high{left:60%;width:40%;background:rgba(194,69,58,.26)}
+.blow.good{border-color:rgba(255,224,160,.75)}
+.blow.hot{border-color:rgba(224,122,106,.75)}
+.sw-title{font-size:11px;color:#ffd9a3;margin-left:7px;letter-spacing:.08em}
+#btn-hammer.lock{background:linear-gradient(180deg,#e9c89a,#b88a4e);color:#1a120c}
+</style>
+</head>
+<body>
+
+<div class="app" id="game-shell" style="display:none">
+  <header class="hud">
+    <div class="brand"><span class="n">炉火令</span><span class="s">Furnace Decree</span></div>
+    <div class="cell"><span class="k">日</span><span class="v"><span id="s-day">1</span><span style="color:#7d7263;font-size:11px">/21</span></span></div>
+    <div class="cell"><span class="k">时辰</span><span class="pips" id="s-shichen"></span></div>
+    <div class="cell gold"><span class="k">金币</span><span class="v" id="s-gold">0</span></div>
+    <div class="quota">
+      <div class="top"><span id="s-stage">第 1 贡（第 7 日）</span><span><b id="s-tribute" style="color:#ffd9a3">0</b> / <span id="s-target">2,000</span></span></div>
+      <div class="qbar"><i id="s-bar"></i></div>
+    </div>
+    <button class="btn" id="btn-endday">收工入夜</button>
+  </header>
+
+  <main class="grid">
+    <div class="col left">
+      <div class="panel">
+        <div class="ph"><b>炉温</b><span id="temp-band">—</span></div>
+        <div class="tempwrap">
+          <div class="tempcol"><div class="fill" id="temp-fill"></div>
+            <span class="tickmark" style="top:20%"></span><span class="tickmark" style="top:45%"></span><span class="tickmark" style="top:70%"></span></div>
+          <div><div class="tempnum"><span id="temp-num">0</span></div>
+            <div class="tempmax">满炉 100 · <span id="temp-band2">冷</span></div></div>
+        </div>
+        <div id="temp-note">炉子凉着。开炉后炉温直接烧到 100。</div>
+      </div>
+
+      <div class="panel swordbox">
+        <div class="ph"><b>砧上</b><span id="strike-count">—</span></div>
+        <div class="nm" id="sw-name">铁砧空着</div>
+        <div class="swordval"><span id="sw-value">—</span><small id="sw-mat"></small></div>
+        <div class="dots" id="charge-dots"></div>
+        <div class="frenzy-badge" id="frenzy-badge"></div>
+        <div class="metaline">
+          <span class="chip" id="guard-badge">护身 0</span>
+          <span class="chip" id="charge-badge">通神 0</span>
+        </div>
+        <div class="uprow">
+          <button class="btn" id="btn-up-temp">炉膛</button>
+          <button class="btn" id="btn-up-anvil">铁砧</button>
+        </div>
+        <button class="btn sm" id="btn-debt" style="display:none;width:100%;margin-top:7px;">债契 · 预支贡赋</button>
+      </div>
+    </div>
+
+    <div class="stage" id="stage">
+      <canvas id="anvil"></canvas>
+      <div class="result-slot" id="result-slot"></div>
+      <div class="picker" id="picker">
+        <div class="pick-head"><span>开 炉</span><span id="pick-meta" class="pick-meta"></span></div>
+        <div class="pick-sub">选钢料，再选剑型。开炉耗 1 时辰，炉温直接烧到 100。</div>
+        <div class="mat-row" id="mat-chips"></div>
+        <div class="type-grid" id="type-cards"></div>
+        <div class="pick-note" id="picker-note"></div>
+      </div>
+    </div>
+
+    <div class="col right">
+      <div class="panel">
+        <div class="ph"><b>这一锤的概率</b><span id="prob-band">—</span></div>
+        <div class="prob-bar" id="prob-bar"></div>
+        <div id="prob-rows"></div>
+        <div class="lots" id="lots"></div>
+        <div id="risk-hint">开炉后，这里会显示本锤五种结果的实时概率。</div>
+        <div id="breath"></div>
+      </div>
+      <div class="panel">
+        <div class="blow" id="blow"><div class="blow-zone low">欠火</div><div class="blow-zone mid">正火</div><div class="blow-zone high">过烧</div></div>
+        <div class="actions">
+          <button class="btn gold" id="btn-hammer">锤 下 去（空格）</button>
+          <button class="btn" id="btn-stoke">鼓 风 回 炉（R）</button>
+          <button class="btn" id="btn-bank">收 剑 入 架（E）</button>
+        </div>
+        <div class="hintline" id="hint-line"></div>
+      </div>
+    </div>
+  </main>
+
+  <section class="bottom">
+    <div class="panel">
+      <div class="ph"><b>剑架</b><span id="stock-count">0 把</span></div>
+      <div id="stock-list"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><b>订单</b><span>交单换金币</span></div>
+      <div id="order-list"></div>
+      <div class="donate"><button class="btn sm dim" id="btn-donate">捐纳 1000 金 · 记 2500 贡赋</button></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><b>遗物摊</b><span id="relic-count">0 / 12</span></div>
+      <div id="relic-owned" style="margin-bottom:7px;"></div>
+      <div id="offers"></div>
+    </div>
+    <div class="panel">
+      <div class="ph"><b>炉边记事</b><span id="log-day">第 1 日</span></div>
+      <div id="log"></div>
+    </div>
+  </section>
+</div>
+
+<div class="mask" id="chooser">
+  <div class="sheet">
+    <div class="kick">Select</div>
+    <h2 style="font-size:17px" id="chooser-title">选一把剑</h2>
+    <div class="chooser-list" id="chooser-list"></div>
+    <button class="btn" id="chooser-cancel" style="width:100%">取消</button>
+  </div>
+</div>
+
+<div class="mask" id="howto">
+  <div class="sheet">
+    <div class="kick">How to play</div>
+    <h2 style="font-size:20px">炉火令 · 玩法说明</h2>
+        <h3>一个循环</h3>
+    <p>开炉（1 时辰，炉温 100）→ 一锤一锤打 → 收剑入架 → 供奉计贡赋 / 交单换金币 / 卖散客 → 收工入夜。每日 3 个时辰，第 7 / 14 / 21 日结算，三贡 3 万 / 30 万 / 100 万，不够就封炉。</p>
+    <h3>三十张签</h3>
+    <p>右侧那排小格就是铁砧上的三十张签，每锤抽一张，抽到什么看格子颜色。<br>
+    <b style="color:#e08a7a">破碎</b>：剑归零，只捡回 5% 剑值的铁渣。<br>
+    <b style="color:#c98a5a">损伤</b>：等级 −1，剑值 ×0.8，剑身多一道裂。<br>
+    <b style="color:#9d948a">不变</b>：白挨一锤。<br>
+    <b style="color:#e9c89a">成功</b>：等级 +1，剑值 ×1.5（千锤百炼 ×1.7）。<br>
+    <b style="color:#ffe0a0">大成功</b>：等级 +2，剑值 ×3（双手巨剑 ×4）。</p>
+    <h3>火候</h3>
+    <p>每锤降 10 度炉温，掉进冷段破碎签 +5。按 R 鼓风回炉：指针扫到中间的<b style="color:#ffe0a0">正火</b>段再定住，炉温 100 且下一锤成功 +2 签、大成功 +1 签；定早了欠火（只到 90），定晚了过烧（剑值 −15%）。</p>
+    <h3>为什么要算</h3>
+    <p>破碎签 = 2 + 等级×1.25 + 剑型修正 + 炉温修正 + 遗物修正 + 疲劳（过十二锤每锤再 +2）。开坯第一锤只有 6～8%，+10 时三成半，+18 时接近一半——剑越值钱，下一锤越可能要它的命。</p>
+    <h3>能用的东西</h3>
+    <p>6 种剑型、3 种钢料、12 件遗物（献一把够值的成品剑换取）、每日 2 张订单、炉膛与铁砧升级、6 场夜访事件。剑从 +3「新刃」一路到 +15「传世」，每上一个台阶都有名头。<br>金币的去处：<b style="color:#ffe0a0">捐纳</b>，1000 金记 2500 贡赋。</p>
+    <h3>三个结局</h3>
+    <p>炉火不熄：三贡皆足。<br>名匠入京：三贡皆足，最重的一把剑过三十万、总贡多缴五成。<br>炉封人逐：任一贡欠额。</p>
+    <h3>剑冢</h3>
+    <p>每局结算算声望（最高剑值 ÷ 3 万 + 通过贡数 ×2）。声望 4 / 8 / 12 解锁双手巨剑、短匕、陨铁；通关且超额，下一局随炉赠一件遗物。</p><div class="sheet-foot">
+      <button class="btn gold" id="btn-howto-close" style="flex:1">看 懂 了</button>
+    </div>
+  </div>
+</div>
+
+<div class="mask" id="event-mask">
+  <div class="sheet">
+    <div class="kick">Night Event</div>
+    <h2 id="event-title">夜访</h2>
+    <p class="desc" id="event-text"></p>
+    <div class="evopts" id="event-opts"></div>
+  </div>
+</div>
+
+<div class="mask" id="overlay">
+  <div class="sheet">
+    <div class="kick" id="over-kicker">THE FORGE</div>
+    <h2 id="over-title">炉火不熄</h2>
+    <p class="desc" id="over-desc"></p>
+    <div class="overstats" id="over-stats"></div>
+    <p style="font-size:11px;color:#7d7263" id="over-meta"></p>
+    <div style="display:flex;gap:9px;flex-wrap:wrap">
+      <button class="btn gold" id="btn-restart" style="flex:1">再 开 一 炉</button>
+      <button class="btn" id="btn-home" style="flex:0 0 auto">回剑冢</button>
+    </div>
+  </div>
+</div>
+
+<div id="start">
+  <div class="startcard">
+    <div class="ssub">Furnace Decree · 三贡二十一日</div>
+    <h1 class="stitle">炉火令</h1>
+    <div class="sline"></div>
+    <p class="sintro">寒石堡的铸剑师，朝廷每旬下「炉火令」：按剑值纳贡。铁砧只有一块，时辰只有几个，炉温每锤都在掉。<b style="color:#ffd9a3">每一锤都要算：这一锤的期望，值不值得拿整把剑去赌。</b></p>
+    <div class="srules">
+      <div><b>一锤一签</b><span>铁砧上三十张签，每锤抽一张，签表就摆在眼前。</span></div>
+      <div><b>火候要掐</b><span>每锤降 10 度；鼓风回炉得在正火那一下定住，过烧会折剑值。</span></div>
+      <div><b>三贡二十一日</b><span>第 7 / 14 / 21 日结算，差一个数就封炉。</span></div>
+    </div>
+    <div class="sgrid">
+      <div><div class="k">局数</div><div class="v" id="st-runs">0</div></div>
+      <div><div class="k">声望</div><div class="v" id="st-fame">0</div></div>
+      <div><div class="k">最高剑值</div><div class="v" id="st-peak">0</div></div>
+      <div><div class="k">通关</div><div class="v" id="st-wins">0</div></div>
+    </div>
+    <div class="sstart">
+      <button class="btn gold" id="btn-start">点 火 开 炉</button>
+      <button class="btn" id="btn-howto">怎 么 玩</button>
+      <span class="smeta">21 日 · 63 时辰 · 三贡 3 万 / 30 万 / 100 万</span>
+    </div>
+    <div class="sunlock" id="sunlock"></div>
+    <div class="sfiction">堡外的雪要到三月才停。炉子一开，寒气就从门缝往里钻，把火苗压得只剩一线。<br>你在这里打了七年剑：第一年交的是刀坯，第七年交的是一把能让京里人专门跑一趟的剑。<br>今年的令更急，每旬一验。验不过的炉，就地封了。</div>
+    <div class="sfoot">完整版：6 剑型 · 3 材质 · 12 遗物 · 订单与金币 · 夜访事件 · 三结局 · 剑冢元进程。进度存在本机浏览器。</div>
+  </div>
+  <div class="shero" aria-hidden="true">
+    <div class="glow"></div>
+    <svg viewBox="0 0 300 640" style="transform:rotate(7deg)">
+      <defs>
+        <linearGradient id="bl" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#3b2f23"/><stop offset=".12" stop-color="#fff2d2"/>
+          <stop offset=".34" stop-color="#9c8a6d"/><stop offset=".62" stop-color="#5d4c39"/>
+          <stop offset=".86" stop-color="#33271c"/><stop offset="1" stop-color="#1b1410"/>
+        </linearGradient>
+        <linearGradient id="au" x1="0" y1="0" x2="1" y2="0">
+          <stop offset="0" stop-color="#5a4326"/><stop offset=".5" stop-color="#c69b58"/>
+          <stop offset="1" stop-color="#7a5c33"/>
+        </linearGradient>
+        <linearGradient id="gr" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0" stop-color="#33261c"/><stop offset="1" stop-color="#120d09"/>
+        </linearGradient>
+        <radialGradient id="pm" cx=".38" cy=".3" r=".7">
+          <stop offset="0" stop-color="#f5dca8"/><stop offset=".65" stop-color="#a37e46"/><stop offset="1" stop-color="#3d2c18"/>
+        </radialGradient>
+      </defs>
+      <path d="M150 22 L174 468 L126 468 Z" fill="url(#bl)"/>
+      <path d="M150 22 L174 468 L126 468 Z" fill="none" stroke="rgba(255,246,225,.55)" stroke-width="1.4"/>
+      <path d="M150 30 L150 468" stroke="rgba(24,17,12,.45)" stroke-width="3"/>
+      <path d="M164 200 L168 462" stroke="rgba(255,250,235,.42)" stroke-width="1.6"/>
+      <rect x="84" y="464" width="132" height="15" rx="7.5" fill="url(#au)"/>
+      <rect x="92" y="466" width="116" height="3" rx="1.5" fill="rgba(255,240,205,.4)"/>
+      <rect x="139" y="480" width="22" height="98" rx="4" fill="url(#gr)"/>
+      <g stroke="rgba(198,158,110,.45)" stroke-width="2">
+        <line x1="139" y1="492" x2="161" y2="498"/><line x1="139" y1="504" x2="161" y2="510"/>
+        <line x1="139" y1="516" x2="161" y2="522"/><line x1="139" y1="528" x2="161" y2="534"/>
+        <line x1="139" y1="540" x2="161" y2="546"/><line x1="139" y1="552" x2="161" y2="558"/>
+        <line x1="139" y1="564" x2="161" y2="570"/>
+      </g>
+      <circle cx="150" cy="586" r="15" fill="url(#pm)"/>
+      <g fill="rgba(255,180,90,.55)">
+        <circle cx="150" cy="184" r="1.6"/><circle cx="206" cy="120" r="1.2"/>
+        <circle cx="96" cy="286" r="1.4"/><circle cx="188" cy="330" r="1"/>
+      </g>
+    </svg>
+    <div class="cap">寒 石 堡 · 炉 火 不 熄</div>
+  </div>
+</div>
+
+<script>/* ============================================================
+   炉火令 · 完整版规则引擎
+   ============================================================ */
+const LHR = (function () {
+  'use strict';
+
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  /* ---------------- 剑型 ---------------- */
+  const TYPES = {
+    broad: { id: 'broad', name: '阔身斩马剑', base: 1500, breakMod: 1, greatMod: 0, note: '基础剑值最高，破碎签 +1', fame: 0 },
+    long: { id: 'long', name: '长锋剑', base: 1000, breakMod: 0, greatMod: 0, note: '基准剑型，无修正，最稳', fame: 0 },
+    thin: { id: 'thin', name: '细身柳叶剑', base: 700, breakMod: -1, greatMod: 1, note: '破碎 −1、大成功 +1，靠充能吃饭', fame: 0 },
+    ring: { id: 'ring', name: '环首刀', base: 1100, breakMod: 0, greatMod: 0, damageMod: -2, note: '损伤签 −2，逆风局更抗打', fame: 0 },
+    giant: { id: 'giant', name: '双手巨剑', base: 1700, breakMod: 3, greatMod: 0, greatMult: 4, note: '破碎 +3，但大成功倍率 4×', fame: 4 },
+    dagger: { id: 'dagger', name: '短匕', base: 850, breakMod: 0, greatMod: 0, chargeStep: 2, note: '充能 ×2，通神流核心', fame: 8 },
+  };
+
+  /* 剑的称号：等级越高，名头越响 */
+  const TITLES = [[0, '铁坯'], [3, '新刃'], [5, '利器'], [8, '名刃'], [10, '宝兵'], [12, '神兵'], [15, '传世']];
+  function titleOf(tier) {
+    let t = TITLES[0][1];
+    for (const [n, name] of TITLES) if (tier >= n) t = name;
+    return t;
+  }
+
+  /* ---------------- 材质 ---------------- */
+  const MATS = {
+    iron: { id: 'iron', name: '生铁', mult: 1, cost: 0, note: '免费，基准' },
+    steel: { id: 'steel', name: '百炼', mult: 1.15, cost: 1500, breakMod: -1, note: '剑值 +15%，破碎 −1 签' },
+    meteor: { id: 'meteor', name: '陨铁', mult: 1.35, cost: 4000, greatMod: 2, note: '剑值 +35%，大成功 +2 签', fame: 12 },
+  };
+
+  /* ---------------- 遗物 ---------------- */
+  const RELICS = [
+    { id: 'bone', name: '铁砧之骨', price: 20000, desc: '立刻获得 1 层「护身」：下一次破碎改为损伤。' },
+    { id: 'seal', name: '定签符', price: 25000, desc: '破碎签永久 −2，损伤签 −1。' },
+    { id: 'quench', name: '淬火余温', price: 30000, desc: '每次锤击炉温只降 6 点（原 10）。' },
+    { id: 'gold', name: '熔金之诺', price: 35000, desc: '损伤不再降低剑值，损伤签 −2。' },
+    { id: 'wolf', name: '贪狼之眼', price: 40000, desc: '大成功 +3 签，破碎 +2 签。' },
+    { id: 'twin', name: '双砧', price: 50000, desc: '每锤抽两次取更好的一次；每锤额外 −5 炉温。' },
+    { id: 'seed', name: '通神之种', price: 60000, desc: '通神充能翻倍，窗口 +2 锤。' },
+    { id: 'forge', name: '千锤百炼', price: 70000, desc: '成功倍率 1.5× → 1.7×。' },
+    { id: 'hourglass', name: '更漏', price: 90000, rare: 1, desc: '每日时辰 +1（3 → 4）。' },
+    { id: 'official', name: '官印', price: 110000, rare: 1, desc: '献剑时剑值 ×1.1 计入贡赋。' },
+    { id: 'idol', name: '炉神像', price: 120000, rare: 1, desc: '通神只需 5 点充能，窗口再 +2 锤。' },
+    { id: 'debt', name: '债契', price: 140000, rare: 1, desc: '可预支一次：立即记入当前贡赋目标的 30%，之后每贡目标 +10%。' },
+  ];
+
+  /* ---------------- 炉温段 ---------------- */
+  const BANDS = [
+    { min: 95, key: 'blaze', name: '炽', mod: { break: 1, great: 5, success: 1, damage: 1 }, color: '#fff2c4' },
+    { min: 70, key: 'hot', name: '热', mod: { break: 1, great: 2, success: 2 }, color: '#ffb054' },
+    { min: 45, key: 'warm', name: '温', mod: {}, color: '#d9822b' },
+    { min: 0, key: 'cold', name: '冷', mod: { break: 5, damage: 3, hold: 2, success: -3, great: -2 }, color: '#8a5a44' },
+  ];
+  const bandOf = (t) => BANDS.find((b) => t >= b.min) || BANDS[BANDS.length - 1];
+
+  const BASE_POOL = { break: 2, damage: 5, hold: 6, success: 11, great: 4 };
+
+  /* ---------------- 事件 ---------------- */
+  const EVENTS = [
+    {
+      id: 'smith', day: 2, title: '夜访 · 老铁匠',
+      text: '隔壁的老周提着半壶酒来，说你这炉子火色不对，锤法也太急。',
+      opts: [
+        { label: '听他讲锤法', desc: '下一把剑开炉时自带 3 点充能', eff: { charge: 3 } },
+        { label: '请他喝一碗酒', desc: '花 1000 金，得 1 层护身', eff: { gold: -1000, guard: 1 } },
+        { label: '婉拒，留他酒钱', desc: '得 800 金', eff: { gold: 800 } },
+      ],
+    },
+    {
+      id: 'clerk', day: 5, title: '官差巡查',
+      text: '县衙书办带着两个差役进院，翻着簿子问你这一旬的剑值。',
+      opts: [
+        { label: '塞钱了事', desc: '花 3000 金，贡赋记 4000', eff: { gold: -3000, tribute: 4000 } },
+        { label: '据理力争', desc: '贡赋记 3000，但炉温掉到 20', eff: { tribute: 3000, tempSet: 20 } },
+        { label: '请他验剑', desc: '得 1200 金', eff: { gold: 1200 } },
+      ],
+    },
+    {
+      id: 'rival', day: 9, title: '同行踢馆',
+      text: '邻镇的铁匠带着徒弟堵在门口，说要看看你的「明牌锤法」。',
+      opts: [
+        { label: '应战', desc: '得 3000 金', eff: { gold: 3000 } },
+        { label: '认输，给点路费', desc: '花 1500 金', eff: { gold: -1500 } },
+        { label: '让他看炉', desc: '得 1 层护身', eff: { guard: 1 } },
+      ],
+    },
+    {
+      id: 'villager', day: 12, title: '山民求刀',
+      text: '猎户揣着两张兽皮，说山里不太平，想求一把趁手的刀，钱不够。',
+      opts: [
+        { label: '赊给他', desc: '得 1 层护身', eff: { guard: 1 } },
+        { label: '照价收钱', desc: '得 2400 金', eff: { gold: 2400 } },
+        { label: '免费送他', desc: '贡赋记 6000（乡里替你扬名）', eff: { tribute: 6000 } },
+      ],
+    },
+    {
+      id: 'trader', day: 16, title: '陨铁商人',
+      text: '驼队停在门外，商人掀开毡布，一块黑得发蓝的铁。',
+      opts: [
+        { label: '整块买下', desc: '花 3800 金，下一把剑免费用陨铁', eff: { gold: -3800, freeMat: 'meteor' } },
+        { label: '买一小块', desc: '花 1500 金，贡赋记 2500', eff: { gold: -1500, tribute: 2500 } },
+        { label: '不买', desc: '不得罪人，走人', eff: {} },
+      ],
+    },
+    {
+      id: 'river', day: 19, title: '河神祭',
+      text: '镇上办河神祭，老人们说铸剑的人该去河里洗一洗锤子。',
+      opts: [
+        { label: '去祭', desc: '炉温回满，并得 1 个时辰', eff: { tempSet: 100, time: 1 } },
+        { label: '出钱办祭', desc: '花 2000 金，得 2 层护身', eff: { gold: -2000, guard: 2 } },
+        { label: '不去，赶工', desc: '得 1500 金', eff: { gold: 1500 } },
+      ],
+    },
+  ];
+
+  /* ---------------- 存档 ---------------- */
+  const META_KEY = 'lhr_meta_v2';
+  function loadMeta() {
+    try {
+      const m = JSON.parse(localStorage.getItem(META_KEY) || '{}');
+      return Object.assign({ runs: 0, wins: 0, bestPeak: 0, bestTribute: 0, fame: 0, ng: 0 }, m);
+    } catch (e) { return { runs: 0, wins: 0, bestPeak: 0, bestTribute: 0, fame: 0, ng: 0 }; }
+  }
+  function saveMeta(m) { try { localStorage.setItem(META_KEY, JSON.stringify(m)); } catch (e) {} }
+  function settleRun(S, meta) {
+    meta.runs += 1;
+    if (S.win) meta.wins += 1;
+    meta.bestPeak = Math.max(meta.bestPeak, S.stats.peak);
+    meta.bestTribute = Math.max(meta.bestTribute, S.tribute);
+    meta.fame += Math.floor(S.stats.peak / 30000) + S.stage * 2;
+    if (S.win && S.tribute >= S.stages[2].target * 1.5) meta.ng = 1;
+    saveMeta(meta);
+    return meta;
+  }
+  function unlocked(id, meta) { return meta.fame >= (id === 'giant' ? 4 : id === 'dagger' ? 8 : 12); }
+
+  /* ---------------- 开局 ---------------- */
+  function createState(meta) {
+    const S = {
+      day: 1, maxDay: 21,
+      shichen: 3, maxShichen: 3,
+      gold: 2000,
+      temp: 0,
+      sword: null,
+      stock: [],
+      relics: [],
+      guard: 0,
+      tribute: 0,
+      stages: [
+        { day: 7, target: 30000 },
+        { day: 14, target: 300000 },
+        { day: 21, target: 1000000 },
+      ],
+      stage: 0,
+      offers: [],
+      orders: [],
+      pendingEvent: null,
+      freeMat: null,
+      chargeBonus: 0,
+      debtUsed: false,
+      debtDay: 0,
+      up: { temp: 0, anvil: 0 },
+      over: false, win: false, ending: '', fail: null,
+      stats: { forged: 0, broken: 0, banked: 0, hammered: 0, greats: 0, frenzies: 0, peak: 0, sold: 0 },
+      lastOutcome: null,
+    };
+    S.maxShichen = 3;
+    refreshOffers(S);
+    refreshOrders(S);
+    // NG+ 继承
+    if (meta && meta.ng > 0) {
+      const pool = RELICS.filter((r) => !r.rare);
+      const pick = pool[Math.floor(Math.random() * pool.length)];
+      S.relics.push({ id: pick.id });
+      if (pick.id === 'bone') S.guard += 1;
+      S.offers = S.offers.filter((x) => x !== pick.id);
+      meta.ng = 0;
+      saveMeta(meta);
+      S.ngRelic = pick.name;
+    }
+    return S;
+  }
+
+  const has = (S, id) => S.relics.some((r) => r.id === id);
+  const relicById = (id) => RELICS.find((r) => r.id === id);
+  const chargeMax = (S) => (has(S, 'idol') ? 5 : 6);
+  const frenzyWindow = (S) => 3 + (has(S, 'seed') ? 2 : 0) + (has(S, 'idol') ? 2 : 0);
+  const tributeMult = (S) => (has(S, 'official') ? 1.1 : 1);
+  function targetOf(S, i) {
+    const st = S.stages[i];
+    if (!st) return 0;
+    const extra = S.debtDay && st.day > S.debtDay ? 0.1 : 0;
+    return Math.round(st.target * (1 + extra));
+  }
+  function currentTarget(S) {
+    const st = S.stages[Math.min(S.stage, S.stages.length - 1)];
+    return targetOf(S, S.stage) || (st ? st.target : 0);
+  }
+
+  function refreshOffers(S) {
+    const owned = new Set(S.relics.map((r) => r.id));
+    const poolR = RELICS.filter((r) => !owned.has(r.id));
+    for (let i = poolR.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [poolR[i], poolR[j]] = [poolR[j], poolR[i]];
+    }
+    S.offers = poolR.slice(0, 3).map((r) => r.id);
+  }
+
+  const ORDER_NAMES = ['军需·枪头', '县衙·佩刀', '镖局·护刃', '盐商·礼器', '书院·镇纸刀', '猎户·短刃'];
+  function refreshOrders(S) {
+    S.orders = [];
+    const pool = ORDER_NAMES.slice();
+    for (let i = 0; i < 2; i++) {
+      const minTier = 3 + Math.floor(Math.random() * 3) + Math.floor(S.day / 7);
+      const idx = Math.floor(Math.random() * pool.length);
+      const nm = pool.splice(idx, 1)[0] || ORDER_NAMES[i];
+      S.orders.push({
+        id: 'o' + Math.random().toString(36).slice(2, 7),
+        name: nm,
+        minTier: Math.min(10, minTier),
+        reward: 1000 + minTier * 650 + S.day * 80,
+      });
+    }
+  }
+
+  /* ---------------- 时辰 ---------------- */
+  function spend(S, n) {
+    if (S.shichen < n) return false;
+    S.shichen -= n; return true;
+  }
+
+  /* ---------------- 开炉 / 回炉 ---------------- */
+  function openSword(S, typeId, matId) {
+    if (S.sword) return { ok: false, msg: '铁砧上还有一把剑。' };
+    const t = TYPES[typeId]; if (!t) return { ok: false, msg: '没有这种剑型。' };
+    const m = MATS[matId || 'iron'] || MATS.iron;
+    let cost = m.cost;
+    if (S.freeMat === m.id) cost = 0;
+    if (S.gold < cost) return { ok: false, msg: `金币不足，${m.name}需 ${cost} 金。` };
+    if (!spend(S, 1)) return { ok: false, msg: '今日时辰已尽，该收工了。' };
+    S.gold -= cost;
+    if (S.freeMat === m.id) S.freeMat = null;
+    S.sword = {
+      type: t.id, mat: m.id, tier: 0,
+      base: Math.round(t.base * m.mult),
+      value: Math.round(t.base * m.mult),
+      charge: Math.min(chargeMax(S), S.chargeBonus || 0),
+      frenzy: 0, strikes: 0, cracks: 0, heat: 0,
+    };
+    S.chargeBonus = 0;
+    S.temp = 100;
+    S.stats.forged++;
+    return { ok: true, msg: `${m.name}${t.name}已入炉，剑值 ${S.sword.base}，炉温 100。` };
+  }
+
+  function stoke(S, q) {
+    if (!S.sword) return { ok: false, msg: '铁砧上没有剑。' };
+    if (S.temp >= 100) return { ok: false, msg: '炉温已满。' };
+    if (!spend(S, 1)) return { ok: false, msg: '今日时辰已尽。' };
+    const k = q || 'ok';
+    if (k === 'perfect') {
+      S.temp = 100; S.sword.heat = 1;
+      return { ok: true, q: k, msg: '正火！炉温 100，这一锤带着火气：成功 +2 签、大成功 +1 签。' };
+    }
+    if (k === 'over') {
+      S.temp = 85;
+      S.sword.value = Math.max(S.sword.base, Math.round(S.sword.value * 0.85));
+      return { ok: true, q: k, msg: '过烧了！坯子发脆，剑值折损一成半，炉温只到 85。' };
+    }
+    S.temp = 90;
+    return { ok: true, q: k, msg: '欠火，炉温只烧到 90。' };
+  }
+
+  /* ---------------- 签池 ---------------- */
+  function poolOf(S, temp) {
+    const s = S.sword;
+    const t = TYPES[s.type];
+    const m = MATS[s.mat] || MATS.iron;
+    const b = bandOf(temp);
+    const w = {
+      break: BASE_POOL.break + Math.floor(s.tier * 1.25) + Math.max(0, s.strikes - 12) * 2 + (t.breakMod || 0) + (m.breakMod || 0) - S.up.anvil,
+      damage: BASE_POOL.damage + (t.damageMod || 0),
+      hold: BASE_POOL.hold,
+      success: BASE_POOL.success + (s.heat ? 2 : 0),
+      great: BASE_POOL.great + (t.greatMod || 0) + (m.greatMod || 0) + (s.heat ? 1 : 0),
+    };
+    for (const k in b.mod) w[k] += b.mod[k];
+    if (has(S, 'seal')) { w.break -= 2; w.damage -= 1; }
+    if (has(S, 'gold')) { w.damage -= 2; }
+    if (has(S, 'wolf')) { w.great += 3; w.break += 2; }
+    const frenzy = s.frenzy > 0;
+    if (frenzy) { w.break = 0; w.great += 1; }
+    for (const k in w) w[k] = Math.max(0, w[k]);
+    const total = w.break + w.damage + w.hold + w.success + w.great;
+    return { w, total, band: b, frenzy };
+  }
+
+  function pct(S, temp) {
+    const p = poolOf(S, temp);
+    return {
+      break: p.w.break / p.total, damage: p.w.damage / p.total,
+      hold: p.w.hold / p.total, success: p.w.success / p.total,
+      great: p.w.great / p.total, band: p.band, frenzy: p.frenzy,
+    };
+  }
+
+  const ORDER = { break: 0, damage: 1, hold: 2, success: 3, great: 4 };
+
+  /* 把当前签池摊成 30 张签（最大余数法），给界面画签表用 */
+  function lotsOf(S, temp) {
+    const p = poolOf(S, temp);
+    const keys = ['break', 'damage', 'hold', 'success', 'great'];
+    const raw = {}; const out = {}; let used = 0;
+    keys.forEach((k) => { raw[k] = (p.w[k] / p.total) * 30; out[k] = Math.floor(raw[k]); used += out[k]; });
+    const rest = keys.slice().sort((a, b) => (raw[b] - out[b]) - (raw[a] - out[a]));
+    let i = 0;
+    while (used < 30 && i < rest.length) { out[rest[i]]++; used++; i++; }
+    return out;
+  }
+  function rollOne(p) {
+    let r = Math.random() * p.total;
+    for (const k of ['break', 'damage', 'hold', 'success', 'great']) {
+      r -= p.w[k]; if (r < 0) return k;
+    }
+    return 'hold';
+  }
+  function rollBest(p) {
+    const a = rollOne(p), b = rollOne(p);
+    return ORDER[a] >= ORDER[b] ? a : b;
+  }
+
+  /* ---------------- 一锤 ---------------- */
+  function hammer(S) {
+    const s = S.sword;
+    if (!s) return { ok: false, msg: '铁砧上没有剑。' };
+    if (S.temp < 20) return { ok: false, msg: '剑坯凉了，先回炉。' };
+
+    const wasFrenzy = s.frenzy > 0;
+    if (!wasFrenzy && s.charge >= chargeMax(S)) {
+      s.frenzy = frenzyWindow(S);
+      s.charge = 0;
+      S.stats.frenzies++;
+      S.justFrenzy = true;
+    } else { S.justFrenzy = false; }
+
+    const tempAt = S.temp;
+    const p = poolOf(S, tempAt);
+    const twin = has(S, 'twin');
+    const raw = twin ? rollBest(p) : rollOne(p);
+    const heatUsed = !!s.heat;
+    s.heat = 0;
+    let outcome = raw;
+    const before = { value: s.value, tier: s.tier, temp: S.temp };
+    const t = TYPES[s.type];
+
+    let note = '';
+    if (outcome === 'break') {
+      if (S.guard > 0) { S.guard--; outcome = 'damage'; note = '护身抵挡：破碎 → 损伤'; }
+      else if (s.frenzy > 0) { outcome = 'damage'; note = '通神护体：破碎 → 损伤'; }
+      else {
+        S.stats.broken++; S.stats.hammered++;
+        const scrap = Math.max(200, Math.round(before.value * 0.05));
+        S.gold += scrap;
+        S.lastOutcome = { outcome: 'break', before, after: { value: 0, tier: 0, temp: 0 }, note };
+        S.sword = null; S.temp = 0;
+        return { ok: true, outcome: 'break', before, after: S.lastOutcome.after, scrap, note: '剑身崩裂，这一炉废了。', lost: true };
+      }
+    }
+
+    if (outcome === 'damage') {
+      s.cracks = (s.cracks || 0) + 1;
+      s.tier = Math.max(0, s.tier - 1);
+      if (!has(S, 'gold')) s.value = Math.max(s.base, Math.round(s.value * 0.8));
+    } else if (outcome === 'success') {
+      s.tier += 1; s.value = Math.round(s.value * (has(S, 'forge') ? 1.7 : 1.5));
+    } else if (outcome === 'great') {
+      s.tier += 2; s.value = Math.round(s.value * (t.greatMult || 3)); S.stats.greats++;
+    }
+    if (heatUsed && (outcome === 'success' || outcome === 'great')) note = note || '火气助势';
+
+    s.strikes++;
+    S.stats.hammered++;
+    if (s.value > S.stats.peak) S.stats.peak = s.value;
+
+    let drop = 10 - S.up.temp * 2 - (has(S, 'quench') ? 4 : 0) + (twin ? 5 : 0);
+    drop = Math.max(1, drop);
+    S.temp = Math.max(0, S.temp - drop);
+
+    if (wasFrenzy) s.frenzy = Math.max(0, s.frenzy - 1);
+    else s.charge = Math.min(chargeMax(S), s.charge + (has(S, 'seed') ? 2 : 1) * (t.chargeStep || 1));
+
+    const after = { value: s.value, tier: s.tier, temp: S.temp };
+    S.lastOutcome = { outcome, raw, before, after, note };
+    return { ok: true, outcome, raw, before, after, note, lost: false, frenzyStarted: S.justFrenzy };
+  }
+
+  /* ---------------- 收剑 / 供奉 / 卖 / 订单 ---------------- */
+  function bank(S) {
+    const s = S.sword;
+    if (!s) return { ok: false, msg: '铁砧上没有剑。' };
+    if (s.tier <= 0 && s.value <= s.base) return { ok: false, msg: '剑还是块铁坯，称不上一把剑。' };
+    S.stock.push({
+      id: 'sw' + Math.random().toString(36).slice(2, 7),
+      name: TYPES[s.type].name, type: s.type, mat: s.mat,
+      tier: s.tier, value: s.value,
+    });
+    S.sword = null; S.temp = 0; S.stats.banked++;
+    return { ok: true, msg: `${TYPES[s.type].name} +${s.tier} 收剑入架，剑值 ${s.value}。` };
+  }
+
+  function submit(S, swordId) {
+    const i = S.stock.findIndex((x) => x.id === swordId);
+    if (i < 0) return { ok: false, msg: '没有这把剑。' };
+    const sw = S.stock[i];
+    const gain = Math.round(sw.value * tributeMult(S));
+    S.stock.splice(i, 1);
+    S.tribute += gain;
+    return { ok: true, msg: `献上「${sw.name} +${sw.tier}」，计入贡赋 ${gain}（累计 ${S.tribute}）。`, gain };
+  }
+
+  function sellSword(S, swordId) {
+    const i = S.stock.findIndex((x) => x.id === swordId);
+    if (i < 0) return { ok: false, msg: '没有这把剑。' };
+    const sw = S.stock[i];
+    const g = Math.max(200, Math.round(sw.value * 0.25));
+    S.stock.splice(i, 1);
+    S.gold += g;
+    S.stats.sold++;
+    return { ok: true, msg: `「${sw.name} +${sw.tier}」卖给散客，得 ${g} 金。` };
+  }
+
+  function deliverOrder(S, orderId, swordId) {
+    const oi = S.orders.findIndex((o) => o.id === orderId);
+    if (oi < 0) return { ok: false, msg: '没有这张订单。' };
+    const o = S.orders[oi];
+    const si = S.stock.findIndex((x) => x.id === swordId);
+    if (si < 0) return { ok: false, msg: '没有这把剑。' };
+    if (S.stock[si].tier < o.minTier) return { ok: false, msg: `订单要求 +${o.minTier}。` };
+    S.stock.splice(si, 1);
+    S.orders.splice(oi, 1);
+    S.gold += o.reward;
+    return { ok: true, msg: `交单「${o.name}」，得 ${o.reward} 金。` };
+  }
+
+  /* 捐纳：金币换贡赋，给金币一个去向 */
+  const DONATE_COST = 1000;
+  const DONATE_GAIN = 2500;
+  function donate(S) {
+    if (S.over) return { ok: false, msg: '这一局已经结束。' };
+    if (S.gold < DONATE_COST) return { ok: false, msg: `捐纳需 ${DONATE_COST} 金。` };
+    S.gold -= DONATE_COST;
+    S.tribute += DONATE_GAIN;
+    return { ok: true, msg: `捐纳 ${DONATE_COST} 金，府库记 ${DONATE_GAIN} 贡赋。` };
+  }
+
+  /* ---------------- 购买 ---------------- */
+  function buyRelic(S, relicId, swordId) {
+    const r = relicById(relicId);
+    if (!r) return { ok: false, msg: '无此遗物。' };
+    if (has(S, relicId)) return { ok: false, msg: '已拥有。' };
+    const i = S.stock.findIndex((x) => x.id === swordId);
+    if (i < 0) return { ok: false, msg: '需要献祭一把剑。' };
+    if (S.stock[i].value < r.price) return { ok: false, msg: `剑值不足 ${r.price}。` };
+    S.stock.splice(i, 1);
+    S.relics.push({ id: r.id });
+    if (r.id === 'bone') S.guard += 1;
+    if (r.id === 'hourglass') S.maxShichen = 4;
+    S.offers = S.offers.filter((x) => x !== relicId);
+    const owned = new Set(S.relics.map((x) => x.id));
+    const rest = RELICS.filter((x) => !owned.has(x.id) && !S.offers.includes(x.id));
+    if (rest.length) S.offers.push(rest[Math.floor(Math.random() * rest.length)].id);
+    return { ok: true, msg: `献剑易物：得「${r.name}」。` };
+  }
+
+  function buyUpgrade(S, id) {
+    if (id === 'temp') {
+      if (S.up.temp >= 2) return { ok: false, msg: '炉膛已是最好的了。' };
+      const cost = S.up.temp === 0 ? 12000 : 20000;
+      if (S.gold < cost) return { ok: false, msg: `需要 ${cost} 金。` };
+      S.gold -= cost; S.up.temp++;
+      return { ok: true, msg: `炉膛扩容，每锤只降 ${10 - S.up.temp * 2} 度。` };
+    }
+    if (id === 'anvil') {
+      if (S.up.anvil >= 1) return { ok: false, msg: '铁砧已加固。' };
+      if (S.gold < 20000) return { ok: false, msg: '需要 20000 金。' };
+      S.gold -= 20000; S.up.anvil = 1;
+      return { ok: true, msg: '铁砧加固，破碎签 −1。' };
+    }
+    return { ok: false, msg: '无此升级。' };
+  }
+
+  function useDebt(S) {
+    if (!has(S, 'debt')) return { ok: false, msg: '没有债契。' };
+    if (S.debtUsed) return { ok: false, msg: '债已经预支过了。' };
+    const gain = Math.round(currentTarget(S) * 0.3);
+    S.tribute += gain;
+    S.debtUsed = true;
+    S.debtDay = S.day;
+    return { ok: true, msg: `预支 ${gain} 贡赋；此后每贡目标 +10%。` };
+  }
+
+  /* ---------------- 事件 ---------------- */
+  function pendingEventFor(S) {
+    const ev = EVENTS.find((e) => e.day === S.day);
+    return ev ? ev.id : null;
+  }
+  function applyEvent(S, eventId, optIndex) {
+    const e = EVENTS.find((x) => x.id === eventId);
+    if (!e) return { ok: false, msg: '无此事件。' };
+    const o = e.opts[optIndex];
+    if (!o) return { ok: false, msg: '没有这个选项。' };
+    const eff = o.eff || {};
+    if (eff.gold) {
+      if (S.gold + eff.gold < 0) return { ok: false, msg: '金币不足，选不了这个。' };
+      S.gold += eff.gold;
+    }
+    if (eff.tribute) S.tribute += eff.tribute;
+    if (eff.guard) S.guard += eff.guard;
+    if (eff.charge) S.chargeBonus = (S.chargeBonus || 0) + eff.charge;
+    if (eff.time) S.shichen += eff.time;
+    if (eff.tempSet !== undefined) S.temp = eff.tempSet;
+    if (eff.freeMat) S.freeMat = eff.freeMat;
+    S.pendingEvent = null;
+    return { ok: true, msg: `「${e.title}」：${o.label}` };
+  }
+
+  /* ---------------- 日结 ---------------- */
+  function endDay(S) {
+    if (S.over) return { ok: false, msg: '本局已结束。' };
+    const st = S.stages[S.stage];
+    if (st && S.day >= st.day) {
+      const need = targetOf(S, S.stage);
+      if (S.tribute < need) {
+        S.over = true; S.win = false;
+        S.ending = 'fail';
+        S.fail = `第 ${st.day} 日纳贡不足：${S.tribute} / ${need}，炉封人逐。`;
+        return { ok: true, over: true, msg: S.fail };
+      }
+      S.stage++;
+    }
+    if (S.day >= S.maxDay) {
+      S.over = true; S.win = true;
+      const last = targetOf(S, 2);
+      S.ending = (S.stats.peak >= 300000 && S.tribute >= last * 1.5) ? 'master' : 'keep';
+      return { ok: true, over: true, win: true, msg: S.ending === 'master' ? '三贡皆足，名匠入京。' : '三贡已毕，炉火不熄。' };
+    }
+    S.day++;
+    S.shichen = S.maxShichen;
+    if (S.sword) { S.sword = null; S.temp = 0; }
+    refreshOrders(S);
+    const ev = pendingEventFor(S);
+    if (ev) S.pendingEvent = ev;
+    return { ok: true, msg: `第 ${S.day} 日，时辰 ${S.shichen}。`, newDay: true, event: S.pendingEvent };
+  }
+
+  return {
+    TYPES, MATS, RELICS, BANDS, EVENTS, BASE_POOL,
+    bandOf, createState, refreshOffers, refreshOrders, pct, poolOf, lotsOf, titleOf,
+    openSword, stoke, hammer, bank, submit, sellSword, deliverOrder, donate,
+    buyRelic, buyUpgrade, useDebt, applyEvent, pendingEventFor, endDay,
+    has, relicById, chargeMax, frenzyWindow, tributeMult, targetOf, currentTarget,
+    loadMeta, saveMeta, settleRun, unlocked,
+  };
+})();
+
+if (typeof module !== 'undefined') module.exports = LHR;
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+<script>(function () {
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const T = LHR.TYPES, M = LHR.MATS;
+  const fmt = (n) => (n >= 100000000 ? (n / 100000000).toFixed(2) + ' 亿' : n >= 100000 ? (n / 10000).toFixed(1) + ' 万' : Math.round(n).toLocaleString('en-US'));
+  const pctStr = (x) => (x * 100).toFixed(1) + '%';
+
+  let meta = LHR.loadMeta();
+  let S = null, logs = [], soundOn = true, selMat = 'iron', started = false;
+  let fx = { swing: -1e9, shake: 0, parts: [], shards: [] };
+
+  /* ---------------- 音效 ---------------- */
+  let actx = null, noiseBuf = null;
+  function ac() {
+    if (!actx) { try { actx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { soundOn = false; } }
+    return actx;
+  }
+  function noise() {
+    const c = ac(); if (!c) return null;
+    if (!noiseBuf) {
+      noiseBuf = c.createBuffer(1, c.sampleRate * 0.3, c.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    }
+    return noiseBuf;
+  }
+  function sfx(kind) {
+    if (!soundOn) return;
+    const c = ac(); if (!c) return;
+    if (c.state === 'suspended') c.resume();
+    const t0 = c.currentTime;
+    if (kind === 'hammer' || kind === 'great' || kind === 'break') {
+      const src = c.createBufferSource(); src.buffer = noise();
+      const g = c.createGain(); g.gain.setValueAtTime(kind === 'break' ? 0.5 : 0.2, t0);
+      g.gain.exponentialRampToValueAtTime(0.001, t0 + (kind === 'break' ? 0.32 : 0.12));
+      const bp = c.createBiquadFilter(); bp.type = 'bandpass';
+      bp.frequency.value = kind === 'break' ? 2600 : 900; bp.Q.value = 0.8;
+      src.connect(bp).connect(g).connect(c.destination);
+      src.start(t0); src.stop(t0 + 0.34);
+    }
+    const o = c.createOscillator(), og = c.createGain();
+    o.connect(og).connect(c.destination);
+    const set = (type, f0, f1, vol, dur) => {
+      o.type = type; o.frequency.setValueAtTime(f0, t0);
+      if (f1) o.frequency.exponentialRampToValueAtTime(f1, t0 + dur);
+      og.gain.setValueAtTime(vol, t0); og.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+      o.start(t0); o.stop(t0 + dur + 0.02);
+    };
+    if (kind === 'hammer') set('sine', 110, 0, 0.18, 0.13);
+    if (kind === 'great') set('triangle', 780, 1180, 0.16, 0.3);
+    if (kind === 'break') set('sawtooth', 180, 60, 0.2, 0.45);
+    if (kind === 'frenzy') set('sine', 420, 900, 0.12, 0.7);
+    if (kind === 'click') set('sine', 520, 0, 0.05, 0.06);
+    if (kind === 'coin') set('triangle', 980, 1320, 0.12, 0.22);
+  }
+
+  /* ---------------- 日志 ---------------- */
+  function log(msg, cls) {
+    logs.push({ msg, cls: cls || '' });
+    if (logs.length > 60) logs.shift();
+    renderLog();
+  }
+  function renderLog() {
+    const box = $('log');
+    box.innerHTML = logs.slice(-18).map((l) => `<div class="${l.cls}">${l.msg}</div>`).join('');
+    box.scrollTop = box.scrollHeight;
+    $('log-day').textContent = S ? '第 ' + S.day + ' 日' : '';
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function renderHUD() {
+    $('s-day').textContent = S.day;
+    const sh = $('s-shichen'); sh.innerHTML = '';
+    for (let i = 0; i < S.maxShichen; i++) {
+      const p = document.createElement('span');
+      p.className = 'pip' + (i < S.shichen ? ' on' : '');
+      sh.appendChild(p);
+    }
+    $('s-gold').textContent = fmt(S.gold);
+    const st = S.stages[S.stage];
+    if (!st) {
+      $('s-stage').textContent = '三贡已毕';
+      $('s-tribute').textContent = fmt(S.tribute);
+      $('s-target').textContent = fmt(S.stages[2].target);
+      $('s-bar').style.width = '100%';
+    } else {
+      const target = LHR.targetOf(S, S.stage);
+      $('s-stage').textContent = `第 ${S.stage + 1} 贡（第 ${st.day} 日）`;
+      $('s-tribute').textContent = fmt(S.tribute);
+      $('s-target').textContent = fmt(target) + (S.debtDay && st.day > S.debtDay ? ' ×1.1' : '');
+      $('s-bar').style.width = Math.min(100, S.tribute / target * 100) + '%';
+    }
+    $('btn-endday').disabled = S.over || !!S.pendingEvent;
+  }
+
+  function tempColor(t) {
+    const stops = [[0, [110, 70, 56]], [30, [150, 80, 48]], [45, [196, 100, 44]], [70, [240, 130, 52]], [90, [255, 186, 96]], [100, [255, 238, 190]]];
+    let a = stops[0], b = stops[stops.length - 1];
+    for (let i = 0; i < stops.length - 1; i++) if (t >= stops[i][0] && t <= stops[i + 1][0]) { a = stops[i]; b = stops[i + 1]; }
+    const k = (t - a[0]) / Math.max(1, b[0] - a[0]);
+    const c = a[1].map((v, i) => Math.round(v + (b[1][i] - v) * k));
+    return `rgb(${c[0]},${c[1]},${c[2]})`;
+  }
+  function renderTemp() {
+    const t = S.temp;
+    $('temp-num').textContent = Math.round(t);
+    // 固定色阶 + 钳位高度：柱顶就是当前炉温，颜色始终「下暗上亮」
+    $('temp-fill').style.background =
+      'linear-gradient(0deg,#6d3418 0%,#a84e21 32%,#df8135 58%,#ffb968 82%,#ffeecb 100%)';
+    $('temp-fill').style.clipPath = `inset(${100 - Math.max(0, Math.min(100, Math.round(t)))}% 0 0 0)`;
+    const b = LHR.bandOf(t);
+    $('temp-band').textContent = b.name;
+    $('temp-band2').textContent = b.name;
+    $('temp-band2').style.color = b.color;
+    const notes = {
+      blaze: '炽：开炉第一锤。大成功最多，也最容易裂。',
+      hot: '热：主攻区间。收益高，但破碎签 +2。',
+      warm: '温：基准区间，收剑的稳妥位置。',
+      cold: '冷：破碎 +4、损伤 +3，再锤就是送，该回炉了。',
+    };
+    $('temp-note').textContent = S.sword ? notes[b.key] : '炉子凉着。开炉后炉温直接烧到 100。';
+  }
+
+  function renderSword() {
+    const sw = S.sword;
+    if (sw) {
+      $('sw-name').innerHTML = `${T[sw.type].name}<span class="sw-lv">+${sw.tier}</span><span class="sw-title">${LHR.titleOf(sw.tier)}</span>`;
+      $('sw-value').textContent = fmt(sw.value);
+      $('sw-mat').textContent = `${M[sw.mat].name} · 坯 ${fmt(sw.base)}`;
+      const cm = LHR.chargeMax(S);
+      $('charge-dots').innerHTML = Array.from({ length: cm }, (_, i) =>
+        `<span class="${i < Math.min(sw.charge, cm) ? 'on' : ''}"></span>`).join('');
+      $('frenzy-badge').className = 'frenzy-badge' + (sw.frenzy > 0 ? ' on' : '');
+      $('frenzy-badge').textContent = '通 神 · 剩 ' + sw.frenzy + ' 锤';
+      $('strike-count').textContent = `第 ${sw.strikes} 锤` + (sw.strikes > 12 ? ' · 坯已疲' : '');
+    } else {
+      $('sw-name').textContent = '铁砧空着';
+      $('sw-value').textContent = '—';
+      $('sw-mat').textContent = '';
+      $('charge-dots').innerHTML = '';
+      $('frenzy-badge').className = 'frenzy-badge';
+      $('strike-count').textContent = '—';
+    }
+    $('guard-badge').textContent = '护身 ' + S.guard;
+    $('guard-badge').className = 'chip' + (S.guard > 0 ? ' good' : '');
+    $('charge-badge').textContent = sw ? `通神 ${Math.min(sw.charge, LHR.chargeMax(S))}/${LHR.chargeMax(S)}` : '通神 0';
+    $('charge-badge').className = 'chip' + (sw && sw.frenzy > 0 ? ' good' : '');
+
+    const upT = S.up.temp, upA = S.up.anvil;
+    const costT = upT === 0 ? 12000 : 20000;
+    $('btn-up-temp').textContent = upT >= 2 ? '炉膛 · 已满级' : `炉膛 · ${costT} 金`;
+    $('btn-up-temp').disabled = upT >= 2 || S.gold < costT || S.over;
+    $('btn-up-anvil').textContent = upA >= 1 ? '铁砧 · 已加固' : '铁砧 · 20000 金';
+    $('btn-up-anvil').disabled = upA >= 1 || S.gold < 20000 || S.over;
+    $('btn-debt').style.display = LHR.has(S, 'debt') ? 'block' : 'none';
+    $('btn-debt').disabled = S.debtUsed || S.over;
+    $('btn-debt').textContent = S.debtUsed ? '债契 · 已预支' : `债契 · 预支 ${fmt(Math.round(LHR.currentTarget(S) * 0.3))}`;
+    $('btn-donate').disabled = S.gold < 1000 || S.over;
+
+    const pk = $('picker');
+    const showPick = !sw && !S.over && !S.pendingEvent;
+    pk.classList.toggle('on', showPick);
+    if (showPick) { renderMats(); renderTypeCards(); }
+  }
+
+  function renderMats() {
+    const box = $('mat-chips');
+    box.innerHTML = '';
+    Object.values(M).forEach((m) => {
+      const locked = m.fame && !LHR.unlocked(m.id, meta);
+      const free = S.freeMat === m.id;
+      const el = document.createElement('button');
+      el.className = 'mat' + (selMat === m.id ? ' on' : '');
+      const cost = free ? '免费（商人赠）' : (m.cost ? m.cost + ' 金' : '免费');
+      el.innerHTML = `<b>${m.name}</b><span>${cost} · 剑值 ×${m.mult}</span>`;
+      el.disabled = locked || (!free && S.gold < m.cost) || S.over;
+      if (locked) el.innerHTML = `<b>${m.name}</b><span>声望 ${m.fame} 解锁</span>`;
+      el.onclick = () => { selMat = m.id; renderMats(); };
+      box.appendChild(el);
+    });
+  }
+
+  function renderTypeCards() {
+    const box = $('type-cards');
+    box.innerHTML = '';
+    Object.values(T).forEach((t) => {
+      const locked = t.fame && !LHR.unlocked(t.id, meta);
+      const el = document.createElement('button');
+      el.className = 'tcard' + (locked ? ' locked' : '');
+      el.innerHTML = `<b>${t.name}</b><span class="b">基础剑值 ${fmt(t.base)}</span><span class="n">${locked ? '声望 ' + t.fame + ' 解锁' : t.note}</span>`;
+      if (locked) el.disabled = true;
+      else el.onclick = () => doOpen(t.id);
+      box.appendChild(el);
+    });
+    const note = $('picker-note');
+    $('pick-meta').textContent = `第 ${S.day} 日 · ${S.shichen}/${S.maxShichen} 时辰 · ${fmt(S.gold)} 金`;
+    if (S.shichen < 1) {
+      note.style.color = '#e07a6a';
+      note.textContent = '今日时辰已尽，点右上角「收工入夜」。';
+    } else {
+      note.style.color = '#8d8377';
+      note.textContent = '开炉耗 1 时辰。剑过十二锤之后，坯子会疲，破碎签每锤再多 2；刃口崩一次，剑身多一道裂。';
+    }
+  }
+
+  const OUT = [
+    { k: 'break', label: '破碎', color: '#c2453a' },
+    { k: 'damage', label: '损伤', color: '#b07a3c' },
+    { k: 'hold', label: '不变', color: '#6d6a63' },
+    { k: 'success', label: '成功', color: '#d9a441' },
+    { k: 'great', label: '大成功', color: '#ffe0a0' },
+  ];
+  function renderProbs() {
+    const bar = $('prob-bar'), h = $('prob-rows');
+    if (!S.sword) {
+      bar.style.background = 'transparent';
+      h.innerHTML = '';
+      $('lots').innerHTML = '';
+      $('prob-band').textContent = '—';
+      $('risk-hint').textContent = '开炉后，这里会显示本锤五种结果的实时概率。';
+      $('breath').textContent = '';
+      return;
+    }
+    const p = LHR.pct(S, S.temp);
+    $('prob-band').textContent = p.band.name + (p.frenzy ? ' · 通神' : '') + (S.sword.heat ? ' · 火气' : '');
+    let acc = 0; const stops = [];
+    OUT.forEach((o) => {
+      const w = p[o.k] * 100;
+      if (w <= 0.01) return;
+      stops.push(`${o.color} ${acc}%`, `${o.color} ${acc + w}%`);
+      acc += w;
+    });
+    bar.style.background = stops.length ? `linear-gradient(90deg, ${stops.join(', ')})` : '#241b15';
+    h.innerHTML = OUT.map((o) =>
+      `<div class="prow"><span class="lbl">${o.label}</span><span class="bar"><i style="width:${p[o.k] * 100}%;background:${o.color}"></i></span><span class="p">${pctStr(p[o.k])}</span></div>`).join('');
+    // 三十张签的签表：每一格就是一张签
+    const lots = LHR.lotsOf(S, S.temp);
+    const hitK = fx.hit && performance.now() < fx.hit.until ? fx.hit.k : null;
+    let hitDone = false;
+    $('lots').innerHTML = OUT.map((o) => Array.from({ length: lots[o.k] || 0 }, () => {
+      const isHit = hitK === o.k && !hitDone; if (isHit) hitDone = true;
+      return `<i class="lot ${o.k}${isHit ? ' hit' : ''}"></i>`;
+    }).join('')).join('');
+    const bp = p.break;
+    bar.classList.toggle('danger', bp >= 0.30);
+    if (p.frenzy) $('risk-hint').textContent = '通神窗口：破碎签整段熄火，这几锤放心冲。';
+    else if (S.sword.heat) $('risk-hint').textContent = '火气在身：这一锤成功 +2 签、大成功 +1 签。破碎 ' + pctStr(bp) + '。';
+    else if (bp >= 0.36) $('risk-hint').textContent = '破碎 ' + pctStr(bp) + '：越过 36% 期望线，这一锤开始亏期望。';
+    else if (bp >= 0.30) $('risk-hint').textContent = '破碎 ' + pctStr(bp) + '：正在靠近停手线，先想好退路。';
+    else $('risk-hint').textContent = '破碎 ' + pctStr(bp) + '：还在安全区，期望为正。';
+    const drop = 10 - S.up.temp * 2 - (LHR.has(S, 'quench') ? 4 : 0) + (LHR.has(S, 'twin') ? 5 : 0);
+    const can = Math.max(0, Math.floor((S.temp - 45) / Math.max(1, drop)) + 1);
+    $('breath').textContent = S.sword.frenzy > 0
+      ? `通神还剩 ${S.sword.frenzy} 锤免碎，之后重新充能。`
+      : `每锤降 ${drop} 度；按当前炉温，再锤 ${can} 下就掉进冷段。`;
+  }
+
+  function renderButtons() {
+    const sw = S.sword, block = S.over || !!S.pendingEvent;
+    const blow = !!fx.blow;
+    $('btn-hammer').disabled = blow ? false : (!sw || S.temp < 20 || block || fx.reveal);
+    $('btn-hammer').textContent = blow ? '定 住 火 候（空格）' : '锤 下 去（空格）';
+    $('btn-hammer').classList.toggle('lock', blow);
+    $('btn-hammer').classList.toggle('risky', !blow && !!sw && !block && !fx.reveal && LHR.pct(S, S.temp).break >= 0.30);
+    $('btn-stoke').disabled = !sw || S.temp >= 100 || S.shichen < 1 || block || blow;
+    $('btn-bank').disabled = !sw || (sw.tier <= 0 && sw.value <= sw.base) || block || blow;
+    $('hint-line').textContent = S.over ? '本局已结束。'
+      : block ? '先处理眼下这件事。'
+      : blow ? '指针扫到中间那段金色就是「正火」，按空格定住。定早了欠火，定晚了过烧。'
+      : !sw ? '点中央选剑型开炉（耗 1 时辰）。'
+      : S.temp < 20 ? '剑坯凉透了，按 R 回炉才能继续锤。'
+      : '空格锤击 · R 回炉 · E 收剑。纳贡够值就快交，砧上的剑过夜就废。';
+  }
+
+  function renderStock() {
+    const box = $('stock-list');
+    $('stock-count').textContent = S.stock.length + ' 把';
+    if (!S.stock.length) {
+      box.innerHTML = '<div class="stock-empty">架子上还没有成品剑。收剑后才算数——被锤碎的剑什么都留不下。</div>';
+      return;
+    }
+    box.innerHTML = '';
+    S.stock.forEach((x) => {
+      const row = document.createElement('div');
+      row.className = 'stock-item';
+      row.innerHTML = `<span class="nm">${x.name}<span class="lv">+${x.tier}</span></span><span class="vl">${fmt(x.value)}</span>`;
+      const b1 = document.createElement('button');
+      b1.className = 'btn sm'; b1.textContent = '供奉'; b1.disabled = S.over;
+      b1.onclick = () => doSubmit(x.id);
+      const b2 = document.createElement('button');
+      b2.className = 'btn sm'; b2.textContent = '卖 ' + fmt(Math.max(200, Math.round(x.value * 0.25)));
+      b2.disabled = S.over;
+      b2.onclick = () => doSell(x.id);
+      row.appendChild(b1); row.appendChild(b2);
+      box.appendChild(row);
+    });
+  }
+
+  function renderOrders() {
+    const box = $('order-list');
+    box.innerHTML = '';
+    if (!S.orders.length) { box.innerHTML = '<div class="mini-note">今日的订单都交了。入夜后会再来新的。</div>'; return; }
+    S.orders.forEach((o) => {
+      const el = document.createElement('div');
+      el.className = 'order';
+      el.innerHTML = `<div class="t"><b>${o.name}</b><span class="rw">+${o.reward} 金</span></div>
+        <div class="r">需成品剑 +${o.minTier} 以上 · 剑会被客人带走</div>`;
+      const row = document.createElement('div'); row.className = 'row';
+      const cnt = S.stock.filter((x) => x.tier >= o.minTier).length;
+      const b = document.createElement('button');
+      b.className = 'btn sm';
+      b.textContent = cnt ? `交单（${cnt} 可选）` : '没有够格的剑';
+      b.disabled = !cnt || S.over;
+      b.onclick = () => pickForOrder(o);
+      row.appendChild(b);
+      el.appendChild(row);
+      box.appendChild(el);
+    });
+  }
+
+  function renderRelics() {
+    const owned = $('relic-owned');
+    $('relic-count').textContent = S.relics.length + ' / 12';
+    owned.innerHTML = S.relics.length
+      ? S.relics.map((r) => `<span class="relic-owned">${LHR.relicById(r.id).name}</span>`).join('')
+      : '<span class="mini-note">还没有遗物。献一把剑，换一条永久规则。</span>';
+    const box = $('offers');
+    box.innerHTML = '';
+    if (!S.offers.length) { box.innerHTML = '<div class="mini-note">摊子空了。</div>'; return; }
+    S.offers.forEach((id) => {
+      const r = LHR.relicById(id);
+      const el = document.createElement('div');
+      el.className = 'offer';
+      el.innerHTML = `<b>${r.name}</b><span class="price">剑值 ≥ ${fmt(r.price)}</span><div class="d">${r.desc}</div>`;
+      const b = document.createElement('button');
+      b.className = 'btn sm';
+      const cnt = S.stock.filter((x) => x.value >= r.price).length;
+      b.textContent = cnt ? `献剑换取（${cnt} 可选）` : '献祭剑值不够';
+      b.disabled = !cnt || S.over;
+      b.style.width = '100%';
+      b.onclick = () => pickForRelic(id);
+      el.appendChild(b);
+      box.appendChild(el);
+    });
+  }
+
+  function sync() {
+    renderHUD(); renderTemp(); renderSword(); renderProbs(); renderButtons();
+    renderStock(); renderOrders(); renderRelics();
+  }
+
+  /* ---------------- 行为 ---------------- */
+  function doOpen(typeId) {
+    if (S.over || S.pendingEvent || fx.reveal || fx.blow) return;
+    const r = LHR.openSword(S, typeId, selMat);
+    if (!r.ok) { log(r.msg, 'bad'); flash('不可', '#e08a7a'); return; }
+    sfx('click');
+    log('开炉：' + r.msg, 'hi');
+    fx.swing = performance.now() - 400;
+    sync();
+  }
+
+  function doHammer() {
+    if (fx.blow) { stopBlow(); return; }
+    if (S.over || S.pendingEvent || !S.sword || fx.reveal) return;
+    const swBefore = S.sword, chargeBefore = swBefore.charge, frenzyBefore = swBefore.frenzy;
+    const snap = { type: swBefore.type, mat: swBefore.mat, tier: swBefore.tier, value: swBefore.value, cracks: swBefore.cracks || 0, temp: S.temp };
+    const r = LHR.hammer(S);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('hammer');
+    fx.swing = performance.now();
+    // 锤已落下，结果先扣住 —— 300 毫秒的屏息
+    fx.reveal = true; fx.snap = snap; fx.result = r;
+    fx.revealAt = performance.now() + 300;
+    if (snap.cracks >= 3) sfx('click');
+    setTimeout(() => { if (fx.reveal) revealHammer(); }, 320);
+  }
+
+  function revealHammer() {
+    const r = fx.result, snap = fx.snap;
+    fx.reveal = false; fx.result = null;
+    if (!r) { fx.snap = null; sync(); return; }
+    fx.snap = null;
+    if (S.sword && S.sword.frenzy > 0 && S.sword.frenzy === LHR.frenzyWindow(S)) {
+      sfx('frenzy'); flash('通 神', '#ffe0a0');
+      log('炉火通明，通神！这几锤不碎。', 'hi');
+    }
+    const delta = r.after.value - (snap ? snap.value : r.before.value);
+    fx.hit = { k: r.outcome, until: performance.now() + 1500 };
+    if (r.lost) {
+      fx.shake = 1; spawnShards(); flash('碎', '#e07a6a'); sfx('break');
+      log(`破碎！剑身崩裂，${fmt(r.before.value)} 剑值化作铁渣，只捡回 ${fmt(r.scrap || 0)} 金。`, 'bad');
+    } else {
+      spawnSparks(r.outcome === 'great' ? 34 : r.outcome === 'success' ? 16 : 6);
+      const label = { damage: '损伤', hold: '不变', success: '成功', great: '大成功' }[r.outcome] || '';
+      if (r.outcome === 'great') { flash('大成功', '#ffe0a0'); sfx('great'); }
+      else if (r.outcome === 'success') { flash('成功', '#e9c89a'); }
+      else if (r.outcome === 'damage') { flash('损伤', '#c98a5a'); }
+      else { flash('不变', '#9d948a'); }
+      const sign = delta > 0 ? '+' : '';
+      log(`${label}　${fmt(r.before.value)} → ${fmt(r.after.value)}（${sign}${fmt(delta)}）`, delta > 0 ? 'hi' : '');
+      if (r.note) log(r.note, 'good');
+      if (r.outcome === 'damage') log('刃口崩了一个口子，剑越来越脆。', 'bad');
+      if (S.sword && snap) {
+        const t0 = LHR.titleOf(snap.tier), t1 = LHR.titleOf(S.sword.tier);
+        if (t1 !== t0 && S.sword.tier > snap.tier) {
+          flash(t1, '#ffd9a3'); sfx('coin');
+          log(`剑势上了一个台阶：${T[S.sword.type].name} +${S.sword.tier}，人称「${t1}」。`, 'good');
+        }
+      }
+    }
+    sync();
+  }
+
+  function blowPos(now) {
+    const k = ((now - fx.blow.t0) / 1100) % 2;
+    return k <= 1 ? k : 2 - k;
+  }
+  function doStoke() {
+    if (S.over || S.pendingEvent || fx.reveal || fx.blow) return;
+    if (!S.sword) { log('铁砧上没有剑。', 'bad'); return; }
+    if (S.temp >= 100) { log('炉温已满。', 'bad'); return; }
+    if (S.shichen < 1) { log('今日时辰已尽。', 'bad'); return; }
+    fx.blow = { t0: performance.now() };
+    sfx('click');
+    const bar = $('blow');
+    const old = $('blow-needle');
+    if (old) old.remove(); // 每次开鼓都换一根新指针，交给下一帧 draw() 重建
+    bar.classList.remove('good', 'hot');
+    bar.classList.add('on');
+    sync();
+  }
+  function stopBlow() {
+    if (!fx.blow) return;
+    const pos = blowPos(performance.now());
+    fx.blow = null;
+    $('blow').classList.remove('on', 'good', 'hot');
+    const q = pos >= 0.40 && pos <= 0.60 ? 'perfect' : pos < 0.40 ? 'ok' : 'over';
+    const r = LHR.stoke(S, q);
+    if (!r.ok) { log(r.msg, 'bad'); sync(); return; }
+    if (q === 'perfect') { sfx('great'); flash('正火', '#ffe0a0'); log(r.msg, 'hi'); }
+    else if (q === 'over') { sfx('break'); flash('过烧', '#e07a6a'); log(r.msg, 'bad'); }
+    else { sfx('click'); flash('欠火', '#9d948a'); log(r.msg, ''); }
+    sync();
+  }
+
+  function doBank() {
+    if (S.over || S.pendingEvent || fx.reveal || fx.blow) return;
+    const r = LHR.bank(S);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click'); log(r.msg, 'hi'); sync();
+  }
+
+  function doSubmit(id) {
+    const sw = S.stock.find((x) => x.id === id);
+    const r = LHR.submit(S, id);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click');
+    log(`献上「${sw.name} +${sw.tier}」，计入贡赋 ${fmt(r.gain)}，累计 ${fmt(S.tribute)}。`, 'hi');
+    const st = S.stages[S.stage];
+    if (st && S.tribute >= LHR.targetOf(S, S.stage) && S.day < st.day) {
+      log(`第 ${S.stage + 1} 贡已足额，撑到第 ${st.day} 日结算即可。`, 'good');
+    }
+    sync();
+  }
+
+  function doSell(id) {
+    const r = LHR.sellSword(S, id);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click'); log(r.msg, 'hi'); sync();
+  }
+
+  function pickForOrder(o) {
+    const eligible = S.stock.filter((x) => x.tier >= o.minTier);
+    if (!eligible.length) { log(`订单要求 +${o.minTier}，架上没有够格的剑。`, 'bad'); return; }
+    if (eligible.length === 1) { doDeliver(o.id, eligible[0].id); return; }
+    showChooser(`交「${o.name}」：选一把剑`, eligible, (id) => doDeliver(o.id, id));
+  }
+  function doDeliver(orderId, swordId) {
+    const r = LHR.deliverOrder(S, orderId, swordId);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click'); log(r.msg, 'hi'); sync();
+  }
+
+  function pickForRelic(relicId) {
+    const r = LHR.relicById(relicId);
+    const eligible = S.stock.filter((x) => x.value >= r.price);
+    if (!eligible.length) { log(`「${r.name}」需献祭剑值 ≥ ${fmt(r.price)} 的成品剑，架上没有够格的。`, 'bad'); return; }
+    if (eligible.length === 1) { doRelic(relicId, eligible[0].id); return; }
+    showChooser(`献祭哪把剑换「${r.name}」？`, eligible, (id) => doRelic(relicId, id));
+  }
+  function doRelic(relicId, swordId) {
+    const r = LHR.buyRelic(S, relicId, swordId);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click'); log(r.msg, 'hi'); sync();
+  }
+
+  function doUpgrade(id) {
+    const r = LHR.buyUpgrade(S, id);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click'); log(r.msg, 'hi'); sync();
+  }
+  function doDebt() {
+    const r = LHR.useDebt(S);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('click'); log(r.msg, 'hi'); sync();
+  }
+
+  function doDonate() {
+    const r = LHR.donate(S);
+    if (!r.ok) { log(r.msg, 'bad'); return; }
+    sfx('coin'); log(r.msg, 'good'); sync();
+  }
+
+  function doEndDay() {
+    if (S.over || S.pendingEvent || fx.blow) return;
+    const st = S.stages[S.stage];
+    const due = st && S.day >= st.day;
+    const ok = !due || S.tribute >= LHR.targetOf(S, S.stage);
+    if (due) log(ok ? `第 ${S.stage + 1} 贡足额（${fmt(S.tribute)} / ${fmt(LHR.targetOf(S, S.stage))}）。` : `第 ${st.day} 日结算：${fmt(S.tribute)} / ${fmt(LHR.targetOf(S, S.stage))}，不足！`, ok ? 'good' : 'bad');
+    if (S.sword) log('留在砧上的剑坯隔夜报废了。', 'bad');
+    const r = LHR.endDay(S);
+    sync();
+    if (S.over) { showOver(); return; }
+    if (S.pendingEvent) { showEvent(); return; }
+    log(`入夜。第 ${S.day} 日，时辰 ${S.shichen}。`);
+  }
+
+  /* ---------------- 弹层 ---------------- */
+  let chooserCb = null;
+  function showChooser(title, swords, cb) {
+    $('chooser-title').textContent = title;
+    const list = $('chooser-list');
+    list.innerHTML = '';
+    swords.forEach((x) => {
+      const b = document.createElement('button');
+      b.className = 'btn';
+      b.innerHTML = `<span>${x.name} +${x.tier}</span><span style="color:#ffd9a3">${fmt(x.value)}</span>`;
+      b.onclick = () => { hideChooser(); cb(x.id); };
+      list.appendChild(b);
+    });
+    chooserCb = cb;
+    $('chooser').classList.add('on');
+  }
+  function hideChooser() { $('chooser').classList.remove('on'); chooserCb = null; }
+
+  function showEvent() {
+    const e = LHR.EVENTS.find((x) => x.id === S.pendingEvent);
+    if (!e) return;
+    $('event-title').textContent = e.title;
+    $('event-text').textContent = e.text;
+    const box = $('event-opts');
+    box.innerHTML = '';
+    e.opts.forEach((o, i) => {
+      const b = document.createElement('button');
+      b.className = 'evopt';
+      const short = S.gold + (o.eff.gold || 0) < 0;
+      b.innerHTML = `<b>${o.label}</b><span>${o.desc}</span>`;
+      b.disabled = short;
+      b.onclick = () => {
+        const r = LHR.applyEvent(S, e.id, i);
+        if (!r.ok) { log(r.msg, 'bad'); return; }
+        $('event-mask').classList.remove('on');
+        log(r.msg, 'hi');
+        sync();
+      };
+      box.appendChild(b);
+    });
+    $('event-mask').classList.add('on');
+  }
+
+  const ENDINGS = {
+    keep: { kick: 'THE FORGE BURNS ON', title: '炉火不熄', desc: '三贡皆足。寒石堡的炉子还能再烧一冬，你的名字被写在县衙的簿子上，排在最后一个。' },
+    master: { kick: 'THE MASTER IS CALLED', title: '名匠入京', desc: '三贡之外还多缴了一半，最重的一把剑压过了两万。京里的使者带着官印来了——炉子留在堡里，人走。' },
+    fail: { kick: 'THE FORGE IS SEALED', title: '炉封人逐', desc: '纳贡不足。差役贴上封条，炉膛里的火被一瓢雪水浇灭。' },
+  };
+  function showOver() {
+    const E = ENDINGS[S.ending] || ENDINGS.keep;
+    $('over-kicker').textContent = E.kick;
+    $('over-title').textContent = E.title;
+    $('over-desc').textContent = S.fail || E.desc;
+    const beforeFame = meta.fame;
+    const beforePeak = meta.bestPeak;
+    LHR.settleRun(S, meta);
+    meta = LHR.loadMeta();
+    $('over-stats').innerHTML = `
+      <div><div class="k">最 高 剑 值</div><div class="v">${fmt(S.stats.peak)}</div></div>
+      <div><div class="k">成 剑 / 碎 剑</div><div class="v">${S.stats.banked} / ${S.stats.broken}</div></div>
+      <div><div class="k">通 神 / 大成功</div><div class="v">${S.stats.frenzies} / ${S.stats.greats}</div></div>`;
+    const gain = meta.fame - beforeFame;
+    const rec = (S.stats.peak > beforePeak && beforePeak > 0) ? '　新纪录。' : '';
+    $('over-meta').textContent = `声望 +${gain}（累计 ${meta.fame}），剑冢记下这一炉。${rec}`;
+    $('btn-restart').textContent = S.win ? '再 开 一 炉' : '再 试 一 次';
+    $('overlay').classList.add('on');
+    refreshStartPanel();
+  }
+
+  function refreshStartPanel() {
+    $('st-runs').textContent = meta.runs;
+    $('st-fame').textContent = meta.fame;
+    $('st-peak').textContent = fmt(meta.bestPeak);
+    $('st-wins').textContent = meta.wins;
+    const unlocks = [
+      ['双手巨剑', 4, meta.fame >= 4],
+      ['短匕', 8, meta.fame >= 8],
+      ['陨铁', 12, meta.fame >= 12],
+    ];
+    $('sunlock').innerHTML = '剑冢解锁：' + unlocks.map(([n, f, ok]) =>
+      `${n}（声望 ${f}）<b style="color:${ok ? '#ffe9bd' : '#7d7263'}">${ok ? '已解锁' : '未解锁'}</b>`).join('　·　')
+      + (meta.ng ? '　·　<b style="color:#ffe9bd">下一局随炉赠一件遗物</b>' : '');
+  }
+
+  /* ---------------- 舞台 ---------------- */
+  const cvs = $('anvil'), ctx = cvs.getContext('2d');
+  let CW = 640, CH = 420, dpr = 1;
+  function fit() {
+    const r = cvs.getBoundingClientRect();
+    if (!r.width || !r.height) return;
+    dpr = Math.min(2, window.devicePixelRatio || 1);
+    CW = r.width; CH = r.height;
+    cvs.width = Math.round(CW * dpr);
+    cvs.height = Math.round(CH * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  const easeOut = (t) => 1 - Math.pow(1 - t, 3);
+
+  function spawnSparks(n) {
+    const x = CW * 0.58, y = CH * 0.70 - 6;
+    for (let i = 0; i < n; i++) {
+      const a = (-Math.PI / 2) + (Math.random() - 0.5) * 2.6, sp = 2 + Math.random() * 5;
+      fx.parts.push({ x: x + (Math.random() - 0.5) * 60, y: y + (Math.random() - 0.5) * 8, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 1, life: 1, size: 0.8 + Math.random() * 1.8, hue: 30 + Math.random() * 30 });
+    }
+  }
+  function spawnShards() {
+    const x = CW * 0.58, y = CH * 0.70 - 6;
+    for (let i = 0; i < 3; i++) {
+      fx.shards.push({ x, y, vx: (i - 1) * 3 + (Math.random() - 0.5) * 4, vy: -3 - Math.random() * 3, rot: Math.random() * 3, vr: (Math.random() - 0.5) * 6, life: 1, len: 30 + Math.random() * 40 });
+    }
+  }
+
+  function drawRoom() {
+    const g = ctx.createLinearGradient(0, 0, 0, CH);
+    g.addColorStop(0, '#0c0a09'); g.addColorStop(0.6, '#14100d'); g.addColorStop(1, '#1b1310');
+    ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+    const t = S ? S.temp : 0;
+    const glow = ctx.createRadialGradient(CW * 0.1, CH * 0.62, 10, CW * 0.1, CH * 0.62, CW * 0.55 + t);
+    glow.addColorStop(0, `rgba(255,${120 + t * 0.4},40,${0.05 + t / 100 * 0.22})`);
+    glow.addColorStop(1, 'rgba(255,120,40,0)');
+    ctx.fillStyle = glow; ctx.fillRect(0, 0, CW, CH);
+
+    const fw = CW * 0.15, fh = CH * 0.48, fx0 = CW * 0.035, fy0 = CH * 0.34;
+    ctx.fillStyle = '#241b17';
+    ctx.beginPath();
+    ctx.moveTo(fx0, fy0 + 14); ctx.quadraticCurveTo(fx0 + fw / 2, fy0 - 10, fx0 + fw, fy0 + 14);
+    ctx.lineTo(fx0 + fw, fy0 + fh); ctx.lineTo(fx0, fy0 + fh); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(0,0,0,.4)';
+    for (let ry = fy0 + 26; ry < fy0 + fh - 6; ry += 18) {
+      ctx.beginPath(); ctx.moveTo(fx0 + 2, ry); ctx.lineTo(fx0 + fw - 2, ry); ctx.stroke();
+    }
+    const mx = fx0 + fw * 0.5, my = fy0 + fh * 0.74, mw = fw * 0.54, mh = fh * 0.3;
+    const mg = ctx.createRadialGradient(mx, my, 3, mx, my, mw * 2.4);
+    mg.addColorStop(0, tempColor(Math.max(40, t)));
+    mg.addColorStop(0.35, `rgba(255,140,50,${0.18 + t / 100 * 0.5})`);
+    mg.addColorStop(1, 'rgba(120,40,10,0)');
+    ctx.fillStyle = mg; ctx.beginPath(); ctx.arc(mx, my, mw * 2.4, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#0c0806';
+    ctx.beginPath();
+    ctx.moveTo(mx - mw / 2, my + mh / 2); ctx.lineTo(mx - mw / 2, my - mh * 0.12);
+    ctx.quadraticCurveTo(mx, my - mh * 1.05, mx + mw / 2, my - mh * 0.12);
+    ctx.lineTo(mx + mw / 2, my + mh / 2); ctx.closePath(); ctx.fill();
+    const fl = ctx.createRadialGradient(mx, my + mh * 0.18, 1, mx, my + mh * 0.18, mw * 0.62);
+    fl.addColorStop(0, '#fff3cc'); fl.addColorStop(0.45, tempColor(Math.max(35, t))); fl.addColorStop(1, 'rgba(190,60,10,0)');
+    ctx.fillStyle = fl;
+    ctx.beginPath(); ctx.ellipse(mx, my + mh * 0.18, mw * 0.62, mh * 0.52, 0, 0, Math.PI * 2); ctx.fill();
+
+    ctx.fillStyle = 'rgba(0,0,0,.55)';
+    ctx.fillRect(0, CH * 0.82, CW, CH * 0.18);
+
+    const ax = CW * 0.55, atop = CH * 0.70;
+    const ak = Math.min(1.05, Math.max(0.6, CH / 470));
+    ctx.save(); ctx.translate(ax, atop); ctx.scale(ak, ak);
+    const aw = Math.min(280, CW * 0.42);
+    ctx.fillStyle = '#332b27';
+    ctx.beginPath();
+    ctx.moveTo(-aw * 0.62, 0); ctx.lineTo(aw * 0.62, 0); ctx.lineTo(aw * 0.72, 10);
+    ctx.lineTo(aw * 0.30, 30); ctx.lineTo(aw * 0.24, 60); ctx.lineTo(aw * 0.34, 72);
+    ctx.lineTo(-aw * 0.34, 72); ctx.lineTo(-aw * 0.24, 60); ctx.lineTo(-aw * 0.30, 30);
+    ctx.lineTo(-aw * 0.72, 10); ctx.closePath(); ctx.fill();
+    const topg = ctx.createLinearGradient(0, -2, 0, 8); topg.addColorStop(0, '#5b4f47'); topg.addColorStop(1, '#3a322d'); ctx.fillStyle = topg;
+    ctx.beginPath();
+    ctx.moveTo(-aw * 0.60, 0); ctx.lineTo(aw * 0.60, 0); ctx.lineTo(aw * 0.62, 5); ctx.lineTo(-aw * 0.62, 5);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(233,197,150,.28)'; ctx.lineWidth = 1.5;
+    ctx.beginPath(); ctx.moveTo(-aw * 0.60, 0); ctx.lineTo(aw * 0.60, 0); ctx.stroke();
+    ctx.restore();
+
+    if (!S || !S.sword) {
+      ctx.fillStyle = 'rgba(233,197,150,.10)';
+      ctx.font = '12px "Noto Sans SC",sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText('铁 砧 空 着', ax, atop + 110 * ak);
+      ctx.textAlign = 'left';
+    }
+  }
+
+  const SCALE = { broad: 1.12, long: 1.0, thin: 0.9, ring: 0.86, giant: 1.24, dagger: 0.58 };
+  function drawSword() {
+    let sw = S && S.sword;
+    if (fx.reveal && fx.snap) sw = { type: fx.snap.type, mat: fx.snap.mat, tier: fx.snap.tier, value: fx.snap.value, cracks: fx.snap.cracks };
+    if (!sw) return;
+    const ax = CW * 0.55, cy = CH * 0.70;
+    const lv = sw.tier || 0;
+    const grow = 1 + Math.min(lv, 15) * 0.013;
+    const half = Math.min(CW * 0.30, CH * 0.60) * (SCALE[sw.type] || 1) * grow;
+    const ratio = sw.type === 'thin' ? 0.052 : sw.type === 'long' ? 0.058 : sw.type === 'ring' ? 0.062
+      : sw.type === 'dagger' ? 0.085 : sw.type === 'giant' ? 0.075 : 0.072;
+    const th = Math.max(5, half * ratio);
+    const heat = Math.min(1, (fx.reveal && fx.snap ? fx.snap.temp : S.temp) / 100);
+    ctx.save(); ctx.translate(ax, cy);
+    // 宝光：等级越高，剑身周围的光越盛
+    if (lv >= 5) {
+      const a = Math.min(1, (lv - 4) / 8);
+      const g = ctx.createRadialGradient(0, 0, th * 0.6, 0, 0, half * (0.95 + a * 0.55));
+      g.addColorStop(0, `rgba(255,${205 + Math.round(a * 40)},${130 + Math.round(a * 110)},${0.10 + a * 0.24})`);
+      g.addColorStop(1, 'rgba(255,200,120,0)');
+      ctx.fillStyle = g;
+      ctx.fillRect(-half * 1.7, -half * 0.95, half * 3.4, half * 1.9);
+    }
+    // 落在砧面的接触阴影
+    ctx.fillStyle = 'rgba(0,0,0,.30)';
+    ctx.beginPath(); ctx.ellipse(-th * 1.2, th * 1.55, half * 0.9, th * 0.75, 0, 0, Math.PI * 2); ctx.fill();
+    const path = () => {
+      ctx.beginPath();
+      ctx.moveTo(-half, -th);
+      ctx.lineTo(half - th * 3.1, -th * 0.74);
+      ctx.lineTo(half, 0);
+      ctx.lineTo(half - th * 3.1, th * 0.78);
+      ctx.lineTo(-half, th);
+      ctx.closePath();
+    };
+    // 钢体
+    const body = ctx.createLinearGradient(0, -th, 0, th);
+    body.addColorStop(0, '#fdf6e2');
+    body.addColorStop(0.12, '#e3c99c');
+    body.addColorStop(0.34, '#a68b63');
+    body.addColorStop(0.58, '#66503a');
+    body.addColorStop(0.82, '#30241a');
+    body.addColorStop(1, '#150e0a');
+    ctx.shadowColor = `rgba(255,136,46,${0.16 + heat * 0.32})`;
+    ctx.shadowBlur = 8 + heat * 16;
+    ctx.fillStyle = body; path(); ctx.fill();
+    ctx.shadowBlur = 0;
+    // 炉火色（沿剑身向剑尖衰减）
+    ctx.save(); path(); ctx.clip();
+    const hot = ctx.createRadialGradient(-half * 0.12, 0, th * 0.5, -half * 0.12, 0, half * 1.2);
+    hot.addColorStop(0, `rgba(255,${Math.round(168 - heat * 22)},58,${0.42 + heat * 0.46})`);
+    hot.addColorStop(0.46, `rgba(198,80,24,${0.2 + heat * 0.3})`);
+    hot.addColorStop(1, 'rgba(150,50,15,0)');
+    ctx.fillStyle = hot;
+    ctx.fillRect(-half - 6, -th - 6, half * 2 + 12, th * 2 + 12);
+    // 百炼/陨铁纹
+    if (sw.mat !== 'iron') {
+      ctx.globalAlpha = 0.22;
+      ctx.strokeStyle = sw.mat === 'meteor' ? '#cdd6e2' : '#a89478';
+      ctx.lineWidth = Math.max(1, th * 0.12);
+      for (let i = 0; i < 3; i++) {
+        const y = (-0.42 + i * 0.42) * th;
+        ctx.beginPath();
+        for (let x = -half + th * 2; x < half - th * 3; x += th * 1.4) {
+          ctx.lineTo(x, y + Math.sin(x / (th * 2.1) + i * 1.7) * th * 0.16);
+        }
+        ctx.stroke();
+      }
+      ctx.globalAlpha = 1;
+    }
+    // 脊线（凹槽）
+    ctx.strokeStyle = 'rgba(26,18,13,.34)';
+    ctx.lineWidth = Math.max(1, th * 0.1);
+    ctx.beginPath(); ctx.moveTo(-half + th * 1.8, 0); ctx.lineTo(half - th * 3.6, 0); ctx.stroke();
+    // 铭纹：+8 起剑脊上浮出符文，越多越亮
+    if (lv >= 8) {
+      const n = Math.min(12, lv - 5);
+      ctx.strokeStyle = `rgba(255,238,196,${Math.min(0.85, 0.34 + (lv - 8) * 0.07)})`;
+      ctx.lineWidth = Math.max(1, th * 0.09);
+      for (let i = 0; i < n; i++) {
+        const x = -half * 0.56 + (i / 11) * half * 1.16;
+        ctx.beginPath();
+        ctx.moveTo(x, -th * 0.36); ctx.lineTo(x + th * 0.24, -th * 0.06); ctx.lineTo(x, th * 0.26);
+        ctx.stroke();
+      }
+    }
+    // 流光：+10 起一道寒光沿剑身扫过
+    if (lv >= 10) {
+      const ph = (performance.now() / 1500) % 1;
+      const sx = -half + ph * half * 2;
+      const sh = ctx.createLinearGradient(sx - th * 2.2, 0, sx + th * 2.2, 0);
+      sh.addColorStop(0, 'rgba(255,255,255,0)');
+      sh.addColorStop(0.5, `rgba(255,255,255,${Math.min(0.62, 0.26 + (lv - 10) * 0.06)})`);
+      sh.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = sh;
+      ctx.fillRect(-half - 6, -th - 6, half * 2 + 12, th * 2 + 12);
+    }
+    ctx.restore();
+    // 崩口与裂纹：每损伤一次加一道
+    const cr = Math.min(4, sw.cracks || 0);
+    if (cr > 0) {
+      ctx.save(); path(); ctx.clip();
+      for (let i = 0; i < cr; i++) {
+        const x0 = -half * 0.62 + i * half * 0.36;
+        ctx.strokeStyle = `rgba(10,6,4,${0.55 + i * 0.1})`;
+        ctx.lineWidth = Math.max(1, th * 0.13);
+        ctx.beginPath();
+        ctx.moveTo(x0, -th * 0.95);
+        ctx.lineTo(x0 + th * 0.42, -th * 0.12);
+        ctx.lineTo(x0 - th * 0.18, th * 0.46);
+        ctx.lineTo(x0 + th * 0.3, th * 0.92);
+        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255,206,150,.18)';
+        ctx.lineWidth = Math.max(1, th * 0.05);
+        ctx.beginPath();
+        ctx.moveTo(x0 + th * 0.05, -th * 0.86);
+        ctx.lineTo(x0 + th * 0.47, -th * 0.1);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+    // 刃口高光 / 背暗边
+    ctx.strokeStyle = `rgba(255,250,232,${0.5 + heat * 0.4})`;
+    ctx.lineWidth = Math.max(1, th * 0.16);
+    ctx.beginPath(); ctx.moveTo(-half + 3, -th * 0.9); ctx.lineTo(half - th * 3.5, -th * 0.66); ctx.stroke();
+    ctx.strokeStyle = 'rgba(18,12,9,.45)';
+    ctx.lineWidth = Math.max(1, th * 0.14);
+    ctx.beginPath(); ctx.moveTo(-half + 3, th * 0.93); ctx.lineTo(half - th * 3.5, th * 0.72); ctx.stroke();
+    // 剑格：圆头横挡
+    const gh = th * 1.85;
+    const gx = -half - th * 0.1;
+    const gg = ctx.createLinearGradient(gx - th * 0.5, 0, gx + th * 0.5, 0);
+    gg.addColorStop(0, '#5a4326'); gg.addColorStop(0.45, '#b08a4e'); gg.addColorStop(1, '#e8cd94');
+    ctx.strokeStyle = gg;
+    ctx.lineWidth = th * 0.62; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(gx, -gh + th * 0.24); ctx.lineTo(gx, gh - th * 0.24); ctx.stroke();
+    ctx.lineCap = 'butt';
+    // 缠绳柄
+    const gx1 = gx - th * 0.3, gx0 = gx1 - th * 5.6;
+    const gripG = ctx.createLinearGradient(0, -th * 0.9, 0, th * 0.95);
+    gripG.addColorStop(0, '#3a2b1f'); gripG.addColorStop(0.45, '#221a14'); gripG.addColorStop(1, '#120d09');
+    ctx.fillStyle = gripG;
+    ctx.beginPath();
+    ctx.moveTo(gx1, -th * 0.6); ctx.lineTo(gx1, th * 0.6);
+    ctx.lineTo(gx0, th * 0.88); ctx.lineTo(gx0, -th * 0.88);
+    ctx.closePath(); ctx.fill();
+    // 缠绳：密斜纹 + 单侧亮线
+    const step = th * 0.42;
+    for (let x = gx0 + th * 0.3; x < gx1 - th * 0.1; x += step) {
+      const k = (x - gx0) / (gx1 - gx0);
+      const hh = th * (0.86 - k * 0.24);
+      ctx.strokeStyle = 'rgba(198,158,110,.30)';
+      ctx.lineWidth = Math.max(1, th * 0.1);
+      ctx.beginPath(); ctx.moveTo(x, -hh); ctx.lineTo(x + step * 0.75, hh); ctx.stroke();
+      ctx.strokeStyle = 'rgba(255,226,180,.10)';
+      ctx.lineWidth = Math.max(1, th * 0.06);
+      ctx.beginPath(); ctx.moveTo(x + step * 0.3, -hh + th * 0.1); ctx.lineTo(x + step * 0.95, hh - th * 0.1); ctx.stroke();
+    }
+    // 剑首
+    const pg = ctx.createRadialGradient(gx0 - th * 0.5, -th * 0.3, th * 0.1, gx0 - th * 0.2, 0, th * 0.85);
+    pg.addColorStop(0, '#efd5a0'); pg.addColorStop(0.6, '#a37e46'); pg.addColorStop(1, '#4c3820');
+    ctx.fillStyle = pg;
+    ctx.beginPath(); ctx.arc(gx0 - th * 0.3, 0, th * 0.68, 0, Math.PI * 2); ctx.fill();
+    // 等级
+    ctx.fillStyle = 'rgba(255,238,206,.9)';
+    ctx.font = `700 ${Math.max(10, th * 0.72)}px "Noto Sans SC",sans-serif`;
+    ctx.textAlign = 'right';
+    ctx.fillText('+' + sw.tier, half - th * 0.4, -th * 1.85);
+    ctx.fillStyle = 'rgba(255,217,163,.78)';
+    ctx.font = `500 ${Math.max(9, th * 0.5)}px "Noto Sans SC",sans-serif`;
+    ctx.fillText(LHR.titleOf(sw.tier), half - th * 0.4, -th * 1.85 - Math.max(12, th * 0.8));
+    ctx.restore();
+  }
+
+  function drawHammer(now) {
+    const phase = (now - fx.swing) / 340;
+    if (phase < 0 || phase > 1) return;
+    // 锤头始终落在剑身上，只做「抬起 → 落下 → 抽回」的位移与小幅翻转
+    let lift, ang;
+    if (phase < 0.62) { const k = easeOut(phase / 0.62); lift = -62 * (1 - k); ang = -0.5 * (1 - k); }
+    else { const k = easeOut((phase - 0.62) / 0.38); lift = -62 * k; ang = -0.5 * k; }
+    const sx = CW * 0.55, sy = CH * 0.70 - 6;
+    const hs = Math.max(0.55, Math.min(1, CH / 420));
+    ctx.save();
+    ctx.globalAlpha = phase < 0.10 ? phase / 0.10 : (phase > 0.90 ? (1 - phase) / 0.10 : 1);
+    ctx.translate(sx - 4, sy + lift * hs - 4);
+    ctx.rotate(ang);
+    // 柄（从锤头向上）
+    ctx.fillStyle = '#4a3626';
+    ctx.fillRect(-7 * hs, -188 * hs, 14 * hs, 182 * hs);
+    ctx.fillStyle = 'rgba(233,197,150,.16)';
+    ctx.fillRect(-7 * hs, -188 * hs, 3 * hs, 182 * hs);
+    ctx.fillStyle = '#2b211a';
+    ctx.fillRect(-9 * hs, -188 * hs, 18 * hs, 10 * hs); // 柄尾
+    // 锤头
+    ctx.fillStyle = '#332b27';
+    ctx.fillRect(-38 * hs, -18 * hs, 76 * hs, 34 * hs);
+    ctx.fillStyle = '#4c3f36';
+    ctx.fillRect(-38 * hs, -18 * hs, 76 * hs, 7 * hs);
+    ctx.fillStyle = 'rgba(255,230,190,.25)';
+    ctx.fillRect(-38 * hs, 12 * hs, 76 * hs, 4 * hs);
+    ctx.fillStyle = 'rgba(0,0,0,.35)';
+    ctx.fillRect(-38 * hs, 16 * hs, 76 * hs, 3 * hs);
+    ctx.restore();
+  }
+
+  function drawFx() {
+    fx.parts = fx.parts.filter((p) => p.life > 0);
+    fx.parts.forEach((p) => {
+      p.x += p.vx; p.y += p.vy; p.vy += 0.22; p.vx *= 0.97; p.life -= 0.026;
+      if (p.life <= 0) return;
+      ctx.fillStyle = `hsla(${p.hue},100%,${55 + p.life * 30}%,${p.life})`;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+    });
+    fx.shards = fx.shards.filter((s) => s.life > 0);
+    fx.shards.forEach((s) => {
+      s.x += s.vx; s.y += s.vy; s.vy += 0.35; s.rot += s.vr; s.life -= 0.018;
+      if (s.life <= 0) return;
+      ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.rot);
+      ctx.fillStyle = `rgba(200,150,110,${s.life})`;
+      ctx.fillRect(-s.len / 2, -2, s.len, 4);
+      ctx.restore();
+    });
+  }
+
+  function draw(now) {
+    if (fx.reveal && now >= fx.revealAt) revealHammer();
+    if (fx.blow) {
+      const pos = blowPos(now);
+      // 指针在开鼓后的第一帧才创建：模板里预置的节点、以及与显示切换同任务创建的节点，
+      // 在部分内核下都不会重绘（实测截图里看不到指针），延后一帧新建即可正常绘制
+      let nd = $('blow-needle');
+      if (!nd) {
+        nd = document.createElement('div');
+        nd.id = 'blow-needle';
+        nd.style.cssText = 'position:absolute;top:0;bottom:0;left:0;width:4px;margin-left:-2px;background:#fff;box-shadow:0 0 10px #fff,0 0 0 1px rgba(0,0,0,.6);z-index:5';
+        $('blow').appendChild(nd);
+      }
+      nd.style.left = (pos * 100).toFixed(1) + '%';
+      $('blow').classList.toggle('good', pos >= 0.40 && pos <= 0.60);
+      $('blow').classList.toggle('hot', pos > 0.60);
+    }
+    if (fx.hit && now >= fx.hit.until) { fx.hit = null; if (S && S.sword) renderProbs(); }
+    // 自愈：容器尺寸变化后下一帧立即校正画布缓冲，避免拉伸变形
+    const r = cvs.getBoundingClientRect();
+    if (r.width && (Math.round(r.width * dpr) !== cvs.width || Math.round(r.height * dpr) !== cvs.height)) fit();
+    ctx.clearRect(0, 0, CW, CH);
+    ctx.save();
+    if (fx.shake > 0) {
+      const k = fx.shake * 8;
+      ctx.translate((Math.random() - 0.5) * k, (Math.random() - 0.5) * k);
+      fx.shake -= 0.04;
+    }
+    drawRoom(); drawSword(); drawHammer(now); drawFx();
+    ctx.restore();
+    requestAnimationFrame(draw);
+  }
+
+  function flash(text, color) {
+    const el = document.createElement('div');
+    el.className = 'result-flash';
+    el.style.color = color;
+    el.textContent = text;
+    $('result-slot').appendChild(el);
+    setTimeout(() => el.remove(), 1000);
+  }
+
+  /* ---------------- 新局 ---------------- */
+  function newRun() {
+    S = LHR.createState(meta);
+    meta = LHR.loadMeta();
+    logs = [];
+    fx = { swing: -1e9, shake: 0, parts: [], shards: [], blow: null, hit: null };
+    selMat = 'iron';
+    log('炉火令下来了：二十一日，三纳贡。', 'hi');
+    if (S.ngRelic) log(`剑冢随炉赠一件遗物：${S.ngRelic}。`, 'good');
+    sync();
+    fit();
+    requestAnimationFrame(fit);
+  }
+
+  /* ---------------- 绑定 ---------------- */
+  $('btn-hammer').onclick = doHammer;
+  $('btn-stoke').onclick = doStoke;
+  $('btn-bank').onclick = doBank;
+  $('btn-endday').onclick = doEndDay;
+  $('btn-up-temp').onclick = () => doUpgrade('temp');
+  $('btn-up-anvil').onclick = () => doUpgrade('anvil');
+  $('btn-debt').onclick = doDebt;
+  $('btn-donate').onclick = doDonate;
+  $('chooser-cancel').onclick = hideChooser;
+  $('btn-restart').onclick = () => { $('overlay').classList.remove('on'); newRun(); };
+  $('btn-home').onclick = () => {
+    $('overlay').classList.remove('on');
+    $('game-shell').style.display = 'none';
+    $('start').classList.remove('off');
+    refreshStartPanel();
+  };
+  $('btn-start').onclick = () => {
+    started = true;
+    ac(); // 解锁音频
+    $('start').classList.add('off');
+    $('game-shell').style.display = 'block';
+    newRun();
+    setTimeout(() => { fit(); }, 60);
+  };
+  $('btn-howto').onclick = () => $('howto').classList.add('on');
+  $('btn-howto-close').onclick = () => $('howto').classList.remove('on');
+
+  document.addEventListener('keydown', (e) => {
+    if (!started || $('start').classList.contains('off') === false) return;
+    if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+    if (e.code === 'Space') { e.preventDefault(); doHammer(); }
+    if (e.key === 'r' || e.key === 'R') doStoke();
+    if (e.key === 'e' || e.key === 'E') doBank();
+  });
+
+  window.addEventListener('resize', () => { fit(); });
+  window.addEventListener('orientationchange', () => { setTimeout(fit, 200); });
+
+  /* ---------------- 启动 ---------------- */
+  refreshStartPanel();
+  fit();
+  requestAnimationFrame((t) => draw(t));
+})();
+
+
+
+
+
+
+
+</script>
+</body>
+</html>
+
+
+
+
+
+
+
+

@@ -1,0 +1,175 @@
+// mini游戏盒 · 账号云存档同步（把 localStorage 里的游戏存档按「键」同步到账号）
+// 约定：xd_ 开头的键是站内自用（登录态、最近在玩、同步指纹），不同步；其余键全部视为游戏存档。
+// 流程：进游戏前 prepare() 拉云端并做合并（本机没动过的键以云端为准，本机新改的键上传）→ 游戏运行中每 1.4 秒对比一次，有变化就上传/删除。
+(function () {
+  var PREFIX = 'xd_';
+  var POLL_MS = 1400;
+  var cfg = window.XD_AUTH || {};
+  var auth = window.XD.Auth;
+
+  var meta = {};      // slot -> 上次同步成功时的值指纹（按账号分，存在 xd_sync_meta_v1:<uid>）
+  var last = {};      // slot -> 上次同步时的值
+  var timer = null, busy = false;
+  var status = { state: 'idle', text: '' };
+  var statusSubs = [];
+  var bound = false;
+
+  function base() { return String(cfg.url || '').replace(/\/+$/, ''); }
+  function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  function fnv(s) {
+    s = String(s);
+    var h1 = 0x811c9dc5, h2 = 0x9e3779b1;
+    for (var i = 0; i < s.length; i++) {
+      var c = s.charCodeAt(i);
+      h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+      h2 = Math.imul(h2 + c * (i + 1), 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(16) + '.' + h2.toString(16) + '.' + s.length;
+  }
+  function snapshot() {
+    var o = {};
+    try {
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (!k || k.indexOf(PREFIX) === 0) continue;
+        o[k] = localStorage.getItem(k);
+      }
+    } catch (e) { /* ignore */ }
+    return o;
+  }
+  function metaKey(uid) { return 'xd_sync_meta_v1:' + uid; }
+  function loadMeta(uid) { try { var m = JSON.parse(localStorage.getItem(metaKey(uid)) || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (e) { return {}; } }
+  function saveMeta(uid) { try { localStorage.setItem(metaKey(uid), JSON.stringify(meta)); } catch (e) { /* ignore */ } }
+  function setStatus(st, text) {
+    status = { state: st, text: text };
+    statusSubs.slice().forEach(function (f) { try { f(status); } catch (e) { /* ignore */ } });
+  }
+
+  // 调 Supabase PostgREST；401 时刷新一次 token 再重试
+  function api(method, path, body, prefer, retried) {
+    return auth.ready().then(function (sess) {
+      if (!sess || !sess.access_token) throw new Error('未登录');
+      var h = { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + sess.access_token, 'Content-Type': 'application/json' };
+      if (prefer) h['Prefer'] = prefer;
+      return fetch(base() + '/rest/v1/' + path, { method: method, headers: h, body: body != null ? JSON.stringify(body) : undefined });
+    }).then(function (r) {
+      if (r.status === 401 && !retried) {
+        return auth.refresh().then(function (s) { if (!s) throw new Error('登录已过期，请重新登录'); return api(method, path, body, prefer, true); });
+      }
+      if (!r.ok) return r.text().then(function (t) { throw new Error('REST ' + r.status + ' ' + String(t).slice(0, 160)); });
+      return r;
+    });
+  }
+
+  function pushChunks(uid, changes) {
+    var slots = Object.keys(changes);
+    if (!slots.length) return Promise.resolve();
+    var now = new Date().toISOString();
+    var groups = [];
+    for (var i = 0; i < slots.length; i += 40) groups.push(slots.slice(i, i + 40));
+    return groups.reduce(function (p, g) {
+      return p.then(function () {
+        var rows = g.map(function (slot) { return { user_id: uid, slot: slot, data: changes[slot], updated_at: now }; });
+        return api('POST', 'saves?on_conflict=user_id,slot', rows, 'resolution=merge-duplicates,return=minimal');
+      });
+    }, Promise.resolve());
+  }
+
+  // 进游戏前：拉云端 + 合并（本机存档优先保留本机改过的，没改过的跟随云端）
+  function prepare() {
+    return auth.ready().then(function (sess) {
+      if (!sess || !auth.configured()) return false;
+      var uid = sess.user.id;
+      meta = loadMeta(uid);
+      return api('GET', 'saves?select=slot,data,updated_at').then(function (r) { return r.json(); }).then(function (rows) {
+        if (!Array.isArray(rows)) throw new Error('返回格式不对');
+        var remote = {};
+        rows.forEach(function (row) {
+          if (row && typeof row.slot === 'string') remote[row.slot] = (typeof row.data === 'string') ? row.data : JSON.stringify(row.data);
+        });
+        var local = snapshot();
+        var pushObj = {}, pushCount = 0, metaDirty = false;
+
+        Object.keys(remote).forEach(function (slot) {
+          var rval = remote[slot], lval = local[slot];
+          if (lval === rval) { if (meta[slot] !== fnv(rval)) { meta[slot] = fnv(rval); metaDirty = true; } return; }
+          if (lval === undefined) { // 本机没有 → 用云端的
+            try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
+            meta[slot] = fnv(rval); metaDirty = true; return;
+          }
+          if (meta[slot] !== undefined && meta[slot] === fnv(lval)) { // 本机没动过 → 云端更新，采用云端
+            try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
+            meta[slot] = fnv(rval); metaDirty = true;
+          } else { // 本机改过（或首次同步）→ 以本机为准，上传
+            pushObj[slot] = lval; pushCount++; meta[slot] = fnv(lval); metaDirty = true;
+          }
+        });
+
+        Object.keys(local).forEach(function (slot) {
+          if (hasOwn(remote, slot)) return;
+          if (hasOwn(meta, slot)) { // 以前同步过、现在云端没了 → 另一台设备删掉了 → 本机也删
+            try { localStorage.removeItem(slot); } catch (e) { /* ignore */ }
+            delete meta[slot]; metaDirty = true;
+          } else { pushObj[slot] = local[slot]; pushCount++; meta[slot] = fnv(local[slot]); metaDirty = true; }
+        });
+
+        if (metaDirty) saveMeta(uid);
+        if (!pushCount) { last = snapshot(); setStatus('ok', '存档已同步'); return true; }
+        setStatus('syncing', '上传本机存档…');
+        return pushChunks(uid, pushObj).then(function () { last = snapshot(); saveMeta(uid); setStatus('ok', '存档已同步'); return true; });
+      });
+    }).catch(function (e) {
+      console.warn('[save-sync] prepare 失败：', e);
+      setStatus('err', '存档没同步上（先用本机存档）');
+      return false;
+    });
+  }
+
+  function tick() {
+    var sess = auth.session();
+    if (!sess || busy) return;
+    var cur = snapshot();
+    var changes = {}, dels = [];
+    Object.keys(cur).forEach(function (k) { if (cur[k] !== last[k]) changes[k] = cur[k]; });
+    Object.keys(last).forEach(function (k) { if (!hasOwn(cur, k)) dels.push(k); });
+    if (!Object.keys(changes).length && !dels.length) return;
+    var uid = sess.user.id;
+    busy = true;
+    setStatus('syncing', '存档同步中…');
+    pushChunks(uid, changes).then(function () {
+      return dels.reduce(function (p, slot) {
+        return p.then(function () { return api('DELETE', 'saves?user_id=eq.' + uid + '&slot=eq.' + encodeURIComponent(slot), null, 'return=minimal'); });
+      }, Promise.resolve());
+    }).then(function () {
+      Object.keys(changes).forEach(function (k) { meta[k] = fnv(changes[k]); last[k] = changes[k]; });
+      dels.forEach(function (k) { delete meta[k]; delete last[k]; });
+      saveMeta(uid);
+      busy = false; setStatus('ok', '存档已同步');
+    }).catch(function (e) {
+      busy = false; console.warn('[save-sync] 上传失败：', e);
+      setStatus('err', '同步失败，稍后重试…');
+    });
+  }
+
+  function watch() {
+    stop();
+    last = snapshot();
+    timer = setInterval(tick, POLL_MS);
+    if (!bound) {
+      bound = true;
+      window.addEventListener('pagehide', function () { try { tick(); } catch (e) { /* ignore */ } });
+      document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { try { tick(); } catch (e) { /* ignore */ } } });
+    }
+  }
+  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+
+  window.XD = window.XD || {};
+  window.XD.Sync = {
+    prepare: prepare,
+    watch: watch,
+    stop: stop,
+    flush: tick,
+    status: function () { return status; },
+    onStatus: function (cb) { if (typeof cb === 'function') statusSubs.push(cb); }
+  };
+})();

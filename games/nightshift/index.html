@@ -1,0 +1,1736 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>夜班规则 · 便利店怪谈</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Ma+Shan+Zheng&family=Noto+Serif+SC:wght@400;600;900&display=swap">
+<style>
+  :root{
+    --bg:#07090c;
+    --ink:#c9d4d0;
+    --dim:#5f6f6a;
+    --accent:#7fb8a4;
+    --blood:#a83232;
+    --paper:#d8cfb8;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent;}
+  html,body{height:100%;}
+  body{
+    background:var(--bg);
+    color:var(--ink);
+    font-family:"Noto Serif SC","Songti SC","SimSun",serif;
+    overflow:hidden;
+    user-select:none;
+  }
+  /* ===== 全局氛围层 ===== */
+  #stage{
+    position:fixed;inset:0;
+    display:flex;flex-direction:column;
+    padding:8.5vh 6vw 3.5vh;
+    background:
+      radial-gradient(ellipse at 50% 30%, #101720 0%, #07090c 65%, #030405 100%);
+  }
+  #stage::before{ /* 扫描线 */
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:40;
+    background:repeating-linear-gradient(0deg, rgba(0,0,0,.22) 0 1px, transparent 1px 3px);
+    mix-blend-mode:multiply;
+  }
+  #stage::after{ /* 暗角 */
+    content:"";position:absolute;inset:0;pointer-events:none;z-index:41;
+    background:radial-gradient(ellipse at center, transparent 45%, rgba(0,0,0,.75) 100%);
+  }
+  #flicker{
+    position:absolute;inset:0;pointer-events:none;z-index:42;
+    background:#000;opacity:0;
+  }
+  #redveil{
+    position:absolute;inset:0;pointer-events:none;z-index:43;
+    background:radial-gradient(ellipse at center, transparent 30%, rgba(120,10,10,.55) 100%);
+    opacity:0;transition:opacity 1.2s;
+  }
+  .shake{animation:shake .35s linear;}
+  @keyframes shake{
+    0%,100%{transform:translate(0,0);}
+    20%{transform:translate(-6px,3px);}
+    40%{transform:translate(5px,-4px);}
+    60%{transform:translate(-4px,-3px);}
+    80%{transform:translate(4px,3px);}
+  }
+  /* ===== 顶栏 ===== */
+  #hud{
+    position:relative;z-index:10;
+    display:flex;align-items:center;gap:18px;
+    padding:14px 22px;
+    border-bottom:1px solid rgba(127,184,164,.15);
+    background:rgba(5,8,10,.6);
+    font-size:14px;letter-spacing:2px;
+    visibility:hidden;
+  }
+  #clock{
+    font-family:"Courier New",monospace;
+    font-size:26px;color:var(--accent);
+    text-shadow:0 0 12px rgba(127,184,164,.5);
+    min-width:96px;
+  }
+  #hud .spacer{flex:1;}
+  #pulseWrap{display:flex;align-items:center;gap:8px;}
+  #pulseWrap span{color:var(--dim);font-size:12px;}
+  #pulseBar{width:130px;height:6px;background:#1a2226;border-radius:3px;overflow:hidden;}
+  #pulseFill{height:100%;width:0%;background:linear-gradient(90deg,#5a8f7d,#a83232);transition:width .8s;}
+  .hudbtn{
+    background:none;border:1px solid rgba(127,184,164,.35);color:var(--accent);
+    padding:5px 14px;font-size:13px;letter-spacing:2px;cursor:pointer;
+    font-family:inherit;border-radius:2px;
+  }
+  .hudbtn:hover{background:rgba(127,184,164,.12);}
+  /* ===== 主区域 ===== */
+  #main{
+    position:relative;z-index:10;flex:1;
+    display:flex;flex-direction:column;align-items:center;justify-content:flex-start;
+    padding:16px 1vw;overflow-y:auto;
+  }
+  .panel{width:min(800px,74vw);margin:auto 0;}
+  #gameView{display:flex;flex-direction:column;min-height:0;height:100%;position:absolute;left:50%;top:0;transform:translateX(-50%);}
+  #story{flex:1 1 auto;overflow-y:auto;min-height:0;padding-right:6px;}
+  #story::-webkit-scrollbar{width:5px;}
+  #story::-webkit-scrollbar-thumb{background:rgba(70,40,16,.45);}
+  #choices,#timerWrap,#continueBtn,#sceneTime{flex:0 0 auto;align-self:center;}
+  #choices{width:100%;margin-top:10px;gap:8px;}
+  #timerWrap{margin:8px 0 2px;}
+  #continueBtn{margin-top:10px;}
+  /* 标题页 */
+  #titleView{text-align:center;}
+  #titleView h1{
+    font-size:clamp(44px,9vw,84px);
+    font-weight:900;letter-spacing:14px;color:#e8e4da;
+    text-shadow:0 0 30px rgba(168,50,50,.35);
+    animation:titleFlicker 4s infinite;
+  }
+  @keyframes titleFlicker{
+    0%,92%,96%,100%{opacity:1;}
+    93%,95%{opacity:.25;}
+  }
+  #titleView .sub{
+    margin-top:14px;color:var(--dim);letter-spacing:6px;font-size:15px;
+  }
+  #titleView .warn{
+    margin-top:38px;color:#7a5c5c;font-size:12px;letter-spacing:2px;line-height:2;
+  }
+  .bigbtn{
+    margin-top:34px;
+    background:none;border:1px solid var(--accent);color:var(--accent);
+    font-family:inherit;font-size:19px;letter-spacing:8px;
+    padding:13px 52px;cursor:pointer;border-radius:2px;
+    transition:all .3s;
+  }
+  .bigbtn:hover{background:rgba(127,184,164,.14);box-shadow:0 0 24px rgba(127,184,164,.25);}
+  /* 叙事文本 */
+  #sceneTime{
+    font-family:"Courier New",monospace;color:var(--dim);
+    letter-spacing:4px;font-size:14px;margin-bottom:16px;
+  }
+  #story{
+    font-size:17px;line-height:2.1;letter-spacing:1px;
+    min-height:150px;white-space:pre-wrap;
+    color:var(--ink);
+    text-shadow:0 1px 2px #000;
+  }
+  #story .em{color:#d9a0a0;}
+  #timerWrap{height:4px;background:#141a1e;margin:18px 0 4px;border-radius:2px;overflow:hidden;display:none;}
+  #timerFill{height:100%;width:100%;background:var(--blood);}
+  #choices{margin-top:26px;display:flex;flex-direction:column;gap:12px;}
+  .choice{
+    text-align:left;background:rgba(15,22,26,.75);
+    border:1px solid rgba(127,184,164,.22);
+    color:var(--ink);font-family:inherit;font-size:15.5px;letter-spacing:1.5px;
+    padding:13px 18px;cursor:pointer;border-radius:2px;line-height:1.7;
+    transition:all .25s;
+  }
+  .choice:hover{border-color:var(--accent);background:rgba(127,184,164,.1);transform:translateX(4px);}
+  .choice .key{color:var(--dim);font-family:"Courier New",monospace;margin-right:10px;}
+  #continueBtn{
+    margin-top:26px;align-self:flex-end;
+    background:none;border:none;color:var(--dim);
+    font-family:inherit;font-size:15px;letter-spacing:4px;cursor:pointer;
+    padding:8px 4px;border-bottom:1px solid rgba(127,184,164,.3);
+  }
+  #continueBtn:hover{color:var(--accent);}
+  /* ===== 守则弹窗 ===== */
+  #rulesMask{
+    position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.82);
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  #rulesPaper{
+    width:min(560px,94vw);max-height:86vh;overflow-y:auto;
+    background:linear-gradient(160deg,#d8cfb8,#c9bfa6);
+    color:#2c2620;padding:34px 36px;
+    box-shadow:0 20px 80px rgba(0,0,0,.9), inset 0 0 60px rgba(90,70,40,.25);
+    transform:rotate(-.6deg);
+    font-size:15px;line-height:2.15;
+  }
+  #rulesPaper h2{
+    font-size:21px;letter-spacing:6px;text-align:center;margin-bottom:6px;color:#3a2f24;
+  }
+  #rulesPaper .note{font-size:12.5px;color:#6b5c48;text-align:center;margin-bottom:18px;}
+  #rulesPaper ol{padding-left:24px;}
+  #rulesPaper li{margin-bottom:8px;}
+  #rulesPaper .scrawl{
+    margin-top:18px;font-size:14px;color:#7c2d22;
+    transform:rotate(-1.2deg);letter-spacing:1px;
+  }
+  #rulesClose{
+    display:block;margin:22px auto 0;
+    background:#3a2f24;color:#d8cfb8;border:none;font-family:inherit;
+    font-size:14px;letter-spacing:4px;padding:9px 34px;cursor:pointer;
+  }
+  /* 被篡改的守则条目 */
+  #ruleList li.strike{color:#7a6a55;text-decoration:line-through;text-decoration-thickness:2px;}
+  #ruleList li.rewrite{color:#8c0f0a;font-weight:700;text-decoration:none;}
+  #ruleList li.newrule{color:#8c0f0a;font-weight:900;letter-spacing:1px;}
+  /* 笔记 */
+  #notesMask{
+    position:fixed;inset:0;z-index:61;background:rgba(0,0,0,.85);
+    display:none;align-items:center;justify-content:center;padding:20px;
+  }
+  #notesPaper{
+    width:min(560px,94vw);max-height:86vh;overflow-y:auto;
+    background:linear-gradient(160deg,#e6dcc2,#d3c8ab);
+    color:#241c12;padding:30px 32px;
+    box-shadow:0 20px 70px rgba(0,0,0,.9), inset 0 0 50px rgba(90,70,40,.22);
+    transform:rotate(.5deg);font-size:14.5px;line-height:1.95;
+  }
+  #notesPaper h2{font-size:20px;letter-spacing:5px;text-align:center;color:#3a2f24;margin-bottom:6px;}
+  #notesPaper .note{font-size:12px;color:#6b5c48;text-align:center;margin-bottom:16px;}
+  .noteRow{border-bottom:1px dashed rgba(70,50,25,.35);padding:9px 0;}
+  .noteRow .src{display:block;font-size:12px;color:#7a4a22;letter-spacing:1px;font-weight:700;}
+  .noteRow .txt{display:block;color:#241c12;}
+  .noteRow.debunk .txt{text-decoration:line-through;color:#8a7a66;}
+  .noteRow.debunk .src::after{content:" · 已证伪";color:#8c0f0a;font-weight:900;}
+  #notesClose{
+    display:block;margin:20px auto 0;background:#3a2f24;color:#e6dcc2;border:none;
+    font-family:inherit;font-size:14px;letter-spacing:4px;padding:9px 34px;cursor:pointer;
+  }
+  /* ===== 惊吓层 ===== */
+  #scare{
+    position:fixed;inset:0;z-index:90;background:#000;
+    display:none;align-items:center;justify-content:center;overflow:hidden;
+  }
+  /* 鬼脸：不再先闪白帧，直接怼到眼前，1.6 秒缓慢推近，中途换一张脸 */
+  #scare img{
+    position:relative;height:100%;width:auto;max-width:100%;max-height:100%;
+    filter:contrast(1.55) brightness(.82) saturate(.15);
+    animation:facePush var(--sp,2.2s) cubic-bezier(.14,.7,.16,1) forwards;
+  }
+  @keyframes facePush{
+    0%{transform:scale(.38);opacity:0;}
+    4%{transform:scale(.88);opacity:1;}
+    16%{transform:scale(.94) rotate(-2.2deg);}
+    38%{transform:scale(1.16) rotate(2deg);}
+    58%{transform:scale(1.44) rotate(-1.8deg);}
+    78%{transform:scale(1.74) rotate(1deg);}
+    100%{transform:scale(2.02) rotate(0deg);}
+  }
+  /* 反色一帧：像信号被掐断，脸变成胶片的负片 */
+  #scare.inv img{
+    animation:facePush var(--sp,2.2s) cubic-bezier(.14,.7,.16,1) forwards,invFlick .3s steps(2) 3;
+    filter:invert(1) hue-rotate(182deg) contrast(1.35) saturate(.12) brightness(1.05);
+  }
+  @keyframes invFlick{0%,100%{opacity:1;}48%{opacity:.55;}}
+  #scare .vhs{
+    position:absolute;inset:0;z-index:2;pointer-events:none;mix-blend-mode:screen;opacity:.55;
+    background:repeating-linear-gradient(0deg,rgba(255,255,255,.10) 0 1px,rgba(0,0,0,0) 1px 3px);
+    animation:vhsRoll .28s steps(6) infinite;
+  }
+  @keyframes vhsRoll{0%{transform:translateY(0);}100%{transform:translateY(6px);}}
+  #scare .edge{
+    position:absolute;inset:0;z-index:3;pointer-events:none;
+    background:radial-gradient(ellipse at center,rgba(0,0,0,0) 40%,rgba(10,0,0,.72) 100%);
+    box-shadow:inset 0 0 120px 40px rgba(96,0,0,.4);
+  }
+  #scare img.chroma{
+    filter:contrast(1.42) brightness(1.02) saturate(.26);
+  }
+  /* 鬼脸在暗处慢慢迫近 */
+  #loom{
+    position:fixed;inset:0;z-index:88;pointer-events:none;display:none;
+    align-items:center;justify-content:center;background:#050301;
+  }
+  #loom img{
+    width:min(120vh,130vw);height:auto;
+    filter:brightness(.5) contrast(1.5) saturate(.25) blur(.6px);
+    animation:loomPush 2.9s ease-in forwards;
+  }
+  @keyframes loomPush{
+    0%{transform:scale(.42);opacity:0;}
+    22%{opacity:.85;}
+    70%{transform:scale(.94);opacity:.95;}
+    100%{transform:scale(1.05);opacity:0;}
+  }
+  /* 胶片噪点 */
+  #grain{
+    position:fixed;inset:-120px;z-index:44;pointer-events:none;opacity:.1;
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)'/%3E%3C/svg%3E");
+    animation:grainMove .32s steps(4) infinite;
+  }
+  @keyframes grainMove{
+    0%{transform:translate(0,0);}25%{transform:translate(-45px,32px);}
+    50%{transform:translate(34px,-55px);}75%{transform:translate(-32px,-24px);}
+    100%{transform:translate(0,0);}
+  }
+  /* 血浆层（即梦写实贴图）：正片叠底，像渗进纸里，不是贴上去的番茄酱 */
+  .bloodLayer{
+    position:fixed;left:0;top:0;width:100%;z-index:46;pointer-events:none;
+    transform-origin:top center;will-change:transform,opacity;
+    mix-blend-mode:multiply;
+  }
+  .bloodLayer img{
+    display:block;width:100%;height:auto;
+    filter:saturate(.62) brightness(.92) contrast(1.18);
+  }
+  /* 顶部垂流：压在最上层，只到页面上部，不盖字 */
+  #bloodA{opacity:.92;z-index:47;height:42px;overflow:hidden;transform-origin:top center;} #bloodA img{filter:saturate(.55) brightness(.8) contrast(1.2) blur(.4px);}
+  /* 溅血：只在死亡/崩盘那一下整屏炸开，随后退回纸里 */
+  #bloodB{
+    opacity:0;transform:scale(.72);transform-origin:center 38%;z-index:88;
+  }
+  #bloodB img{width:100%;height:100vh;object-fit:cover;filter:saturate(.5) brightness(1.16) contrast(1.02);}
+  /* 余光闪脸 */
+  #subface{
+    position:fixed;inset:0;z-index:45;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;opacity:0;
+  }
+  #subface svg{width:min(70vh,80vw);height:auto;filter:blur(1.2px) contrast(1.25);}
+  #subface img{width:min(80vh,90vw);height:auto;filter:blur(1.5px) contrast(1.3) brightness(.85);}
+  /* 背景潜伏脸：心跳值越高越清晰 */
+  #bgface{
+    position:fixed;inset:0;z-index:5;pointer-events:none;
+    display:flex;align-items:center;justify-content:center;
+    opacity:.04;transition:opacity 2.5s;
+  }
+  #bgface img{width:min(96vh,96vw);height:auto;filter:grayscale(.6) blur(2px) brightness(.8);}
+  #stage.dread #bgface{opacity:.17;}
+  #stage.dread #grain{opacity:.16;}
+  /* 全黑 */
+  #blink{position:fixed;inset:0;z-index:89;background:#000;opacity:0;pointer-events:none;transition:opacity .05s linear;}
+  #blackout{
+    position:fixed;inset:0;z-index:85;background:#000;
+    opacity:0;pointer-events:none;transition:opacity .22s;
+  }
+  #blackout.on{opacity:1;pointer-events:auto;}
+  /* 高危机呼吸感 */
+  #stage.dread #main{animation:breathe 2.8s ease-in-out infinite;}
+  @keyframes breathe{0%,100%{transform:scale(1);}50%{transform:scale(1.016);}}
+  /* ===== 结局 ===== */
+  #endView{text-align:center;display:none;}
+  #endView h2{
+    font-size:clamp(30px,6vw,52px);letter-spacing:10px;margin-bottom:26px;font-weight:900;
+  }
+  #endView.dead h2{color:var(--blood);text-shadow:0 0 34px rgba(168,50,50,.6);}
+  #endView.alive h2{color:var(--accent);text-shadow:0 0 34px rgba(127,184,164,.4);}
+  #endText{font-size:16px;line-height:2.2;color:var(--ink);white-space:pre-wrap;text-align:left;width:min(600px,90vw);margin:0 auto;}
+  #endStats{margin-top:26px;color:var(--dim);font-size:13px;letter-spacing:2px;line-height:2;}
+  /* 小屏 */
+  @media (max-width:560px){
+    #hud{gap:10px;padding:10px 12px;}
+    #clock{font-size:20px;min-width:74px;}
+    #pulseBar{width:80px;}
+    #story{font-size:15.5px;}
+  }
+  /* ===== 古老残页主题 ===== */
+  :root{
+    --bg:#0b0704;
+    --ink:#140d06;
+    --dim:#654427;
+    --accent:#8a2b18;
+    --blood:#7d1109;
+  }
+  html,body{background:#090503;background-image:url("assets/paper_core.jpg");background-position:center;background-size:cover;background-attachment:fixed;background-repeat:no-repeat;}
+  body{color:var(--ink);}
+  #stage{
+    background:transparent;
+    filter:saturate(.8) brightness(.9) contrast(1.06);
+  }
+  #stage::before{ /* 霉斑、纸纹颗粒 */
+    background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='260' height='260'%3E%3Cfilter id='p'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.02' numOctaves='5'/%3E%3C/filter%3E%3Crect width='260' height='260' filter='url(%23p)' opacity='0.65'/%3E%3C/svg%3E");
+    background-size:260px 260px;
+    mix-blend-mode:multiply;opacity:.2;
+  }
+  #stage::after{ /* 烛光 + 沉进黑暗的暗角 */
+    background:
+      radial-gradient(ellipse 56% 52% at 50% 44%, rgba(255,206,136,.13) 0%, rgba(255,184,110,.04) 46%, rgba(0,0,0,0) 70%),
+      radial-gradient(ellipse 118% 116% at 50% 48%, rgba(26,13,4,0) 0%, rgba(26,13,4,0) 50%, rgba(20,10,3,.46) 76%, rgba(3,1,0,.97) 100%);
+  }
+  /* 撕开又烧过的纸边：把整页框在一张残纸上 */
+  #torn{
+    position:fixed;inset:0;z-index:45;pointer-events:none;overflow:hidden;
+    animation:candle 6.5s ease-in-out infinite;
+  }
+  #torn img{
+    width:100%;height:100%;object-fit:cover;
+    transform:scale(1.03);
+    filter:brightness(.9) contrast(1.15) saturate(.9);
+  }
+  @keyframes candle{
+    0%,100%{opacity:.96;}
+    22%{opacity:.84;}
+    46%{opacity:1;}
+    70%{opacity:.88;}
+  }
+  /* 黑暗：越到后半夜，纸面越只剩一小团光 */
+  #darkness{
+    position:fixed;inset:0;z-index:42;pointer-events:none;opacity:.45;
+    background:
+      radial-gradient(ellipse 66% 64% at 50% 52%, rgba(4,2,1,0) 0%, rgba(4,2,1,0) 44%, rgba(4,2,1,.16) 60%, rgba(3,1,1,.62) 80%, rgba(2,1,0,.96) 100%);
+    will-change:opacity;
+  }
+  /* 油灯：整页在暖光里轻微呼吸 */
+  #candle{
+    position:fixed;inset:0;z-index:43;pointer-events:none;
+    background:radial-gradient(ellipse 62% 56% at 50% 42%, rgba(255,208,140,.30) 0%, rgba(226,150,64,.12) 42%, rgba(0,0,0,0) 74%);
+    mix-blend-mode:screen;
+
+  }
+  @keyframes oilLamp{
+    0%,100%{opacity:.86;}
+    13%{opacity:.62;}
+    26%{opacity:.94;}
+    41%{opacity:.7;}
+    58%{opacity:1;}
+    73%{opacity:.74;}
+    88%{opacity:.92;}
+  }
+  /* 暗处的一双眼睛：不在光里，但你总觉得被看着 */
+  #eyes{
+    position:fixed;z-index:44;width:150px;height:56px;pointer-events:none;opacity:0;
+    background:
+      radial-gradient(circle 9px at 26% 50%, rgba(226,74,44,.95) 0 42%, rgba(120,20,10,.5) 60%, rgba(0,0,0,0) 78%),
+      radial-gradient(circle 9px at 74% 50%, rgba(226,74,44,.95) 0 42%, rgba(120,20,10,.5) 60%, rgba(0,0,0,0) 78%);
+    filter:blur(.8px);transition:opacity 1s;
+  }
+  /* 纸上自己渗出来的血字 */
+  #scrawl{
+    position:fixed;z-index:46;pointer-events:none;opacity:0;
+    color:#6b0903;font-family:"Ma Shan Zheng","KaiTi","STKaiti",serif;
+    font-size:clamp(20px,3.1vw,42px);letter-spacing:4px;
+    filter:blur(.6px);mix-blend-mode:normal;text-shadow:0 1px 0 rgba(255,240,214,.35);
+    transition:opacity .12s;max-width:34vw;line-height:1.3;
+  }
+  /* 顶栏：压在残页上沿的墨条 */
+  #hud{
+    background:linear-gradient(180deg,rgba(14,8,2,.94),rgba(14,8,2,.78) 70%,rgba(14,8,2,.4));
+    border-bottom:1px solid rgba(214,168,110,.3);
+    padding:10px 1.5vw;
+  }
+  #clock{color:#ffb968;text-shadow:0 0 16px rgba(196,74,36,.7),0 0 34px rgba(150,40,10,.45);}
+  #pulseWrap span{color:#b3925f;font-size:12px;letter-spacing:3px;}
+  #tally{font-family:"Ma Shan Zheng","KaiTi",serif;color:#7d1109;font-size:17px;letter-spacing:2px;
+    text-shadow:0 0 8px rgba(120,10,4,.5);min-width:90px;}
+  .hudbtn{border-color:rgba(196,150,96,.45);color:#f3dfb8;background:rgba(10,5,2,.66);}
+  .hudbtn:hover{background:rgba(196,150,96,.18);color:#fdeccc;}
+
+  /* 正文：旧墨，压在油灯照亮的一小块纸面上 */
+  #main::before{
+    content:"";position:absolute;left:50%;top:50%;
+    width:min(1040px,106vw);height:min(860px,106vh);
+    transform:translate(-50%,-50%);pointer-events:none;z-index:-1;
+    background:radial-gradient(ellipse at center, rgba(248,226,186,.60) 0%, rgba(240,214,170,.40) 40%, rgba(232,204,158,0) 74%);
+  }
+  #sceneTime{color:#2a1505;font-weight:700;letter-spacing:7px;text-shadow:0 0 12px rgba(250,228,190,.75);}
+  #story{
+    font-family:"KaiTi","STKaiti","Kaiti SC","Noto Serif SC",serif;
+    color:#0d0803;font-size:17.6px;font-weight:700;line-height:1.92;letter-spacing:1.2px;
+    text-shadow:0 0 10px rgba(252,232,196,.6), 0 1px 0 rgba(255,244,220,.45);
+  }
+  #story .em{color:#750d06;font-weight:900;text-shadow:0 0 12px rgba(255,214,180,.55);}
+  /* 选项：像从旧账本上撕下来的窄条 */
+  .choice{
+    background:none;
+    border:none;border-bottom:1px solid rgba(46,26,10,.45);
+    color:#0c0702;font-weight:700;
+    text-shadow:0 0 14px rgba(255,244,216,.75);
+    box-shadow:none;
+    font-size:14.8px;line-height:1.55;padding:9px 16px;
+  }
+  .choice:hover{border-color:#7d1109;border-left-color:#7d1109;background:linear-gradient(180deg,rgba(250,224,190,.85),rgba(228,196,158,.7));color:#6d0c05;box-shadow:0 3px 16px rgba(80,10,4,.4);}
+  .choice .key{color:#6d3a14;font-weight:900;}
+  .choice:hover{color:#7d1109;border-bottom-color:rgba(125,17,9,.75);text-shadow:0 0 16px rgba(255,220,180,.95);}
+  #continueBtn{color:#3c2711;border-bottom-color:rgba(56,32,12,.55);font-weight:600;}
+  #continueBtn:hover{color:#7d1109;}
+  #timerWrap{background:rgba(56,32,12,.28);}
+  #titleView h1{
+    font-family:"Ma Shan Zheng","KaiTi","STKaiti","Noto Serif SC",serif;
+    color:#100802;letter-spacing:18px;
+    text-shadow:0 0 22px rgba(255,232,190,.7), 3px 4px 0 rgba(120,16,8,.25);
+  }
+  #titleView .sub{color:#40260f;font-weight:700;letter-spacing:6px;text-shadow:0 0 10px rgba(250,230,196,.7);}
+  #titleView .warn{color:#5e1e12;font-weight:700;text-shadow:0 0 10px rgba(250,226,190,.7);}
+  .bigbtn{
+    border:2px solid #2f1c07;color:#0f0802;
+    background:linear-gradient(180deg,rgba(248,228,192,.8),rgba(222,196,154,.68));
+    font-weight:800;
+    box-shadow:0 4px 18px rgba(10,5,1,.45), inset 0 0 30px rgba(120,78,36,.18);
+  }
+  .bigbtn:hover{background:linear-gradient(180deg,#fbe8c8,#e6c9a0);box-shadow:0 0 28px rgba(120,14,6,.45);border-color:#7d1109;color:#7d1109;}
+  #endView.alive h2{color:#120a03;text-shadow:0 0 22px rgba(255,232,190,.7),2px 2px 0 rgba(90,58,26,.3);}
+  #endText{color:#080502;font-weight:700;font-size:17px;line-height:2.15;text-shadow:0 0 12px rgba(255,238,204,.85),0 0 3px rgba(255,246,226,.9);}
+  #endStats{color:#241505;font-weight:700;text-shadow:0 0 10px rgba(255,238,204,.7);}
+  #endView.dead h2{color:#7d1109;text-shadow:0 0 28px rgba(110,8,4,.65),0 0 12px rgba(255,200,170,.6);}
+  #bgface{opacity:.05;}
+  #bgface img{width:min(80vh,82vw);height:auto;mix-blend-mode:multiply;
+    filter:grayscale(.7) blur(2.5px) contrast(1.15);
+    -webkit-mask-image:radial-gradient(ellipse 46% 46% at 50% 46%, #000 18%, rgba(0,0,0,.55) 46%, rgba(0,0,0,0) 72%);
+    mask-image:radial-gradient(ellipse 46% 46% at 50% 46%, #000 18%, rgba(0,0,0,.55) 46%, rgba(0,0,0,0) 72%);}
+  #stage.dread #bgface{opacity:.15;}
+  #grain{opacity:.06;}
+  #redveil{background:radial-gradient(ellipse at center, transparent 26%, rgba(96,10,6,.52) 100%);}
+  /* 守则 / 笔记：同样是一张老纸 */
+  #rulesPaper,#notesPaper{
+    background:
+      linear-gradient(160deg,rgba(242,222,186,.96),rgba(214,188,146,.96)),
+      url("assets/paper_core.jpg") center/cover;
+    color:#1a1108;
+    box-shadow:0 24px 90px rgba(0,0,0,.95), inset 0 0 70px rgba(120,80,36,.35), inset 0 0 0 1px rgba(60,34,10,.4);
+  }
+  #rulesPaper h2,#notesPaper h2{color:#2c1c08;}
+  #rulesPaper .note,#notesPaper .note{color:#5c4526;}
+  #rulesPaper .scrawl{color:#7a1c10;}
+  #ruleList li.rewrite,#ruleList li.newrule{color:#750d06;}
+  .noteRow{border-bottom:1px dashed rgba(58,32,10,.42);}
+  .noteRow .src{color:#6d3f12;}
+  #rulesClose,#notesClose{background:#2c1c08;color:#e8d2a8;}
+</style>
+</head>
+<body>
+<!-- 叠加层全部放在 stage 之外：stage 有 filter，会成为 fixed 的包含块，把全屏层裁进内边距 -->
+<div id="bloodA" class="bloodLayer"><img src="assets/blood3_s.png" alt=""></div>
+<div id="torn"><img src="assets/torn2_s.png" alt=""></div>
+<div id="darkness"></div>
+<div id="candle"></div>
+<div id="eyes"></div>
+<div id="scrawl"></div>
+<div id="flicker"></div>
+<div id="stage">
+  
+  <div id="redveil"></div>
+
+  <header id="hud">
+    <div id="clock">00:00</div>
+    <div id="pulseWrap"><span>违规</span><div id="tally"></div></div>
+    <div class="spacer"></div>
+    <button class="hudbtn" id="rulesBtn">员工守则</button>
+    <button class="hudbtn" id="notesBtn">笔记 <span id="notesCount">0</span></button>
+    <button class="hudbtn" id="muteBtn">声音:开</button>
+  </header>
+
+  <main id="main">
+    <!-- 标题页 -->
+    <section class="panel" id="titleView">
+      <h1>夜班规则</h1>
+      <div class="sub">—— 便利店怪谈 ——</div>
+      <div class="warn">
+        本游戏包含突发惊吓画面与音效，建议佩戴耳机、调低音量。<br>
+        心脏不好的人，请在天亮后再玩。<br><br>
+        今晚你要守七条守则。但记住一件事：<br>
+        <span style="color:#7a1c12;font-weight:800;">这晚所有的信息，都可能是在骗你。</span><br>
+        游戏中有「守则」与「笔记」两个按钮，笔记里会记下你听到的每一句话——<br>
+        谁的，比说了什么更重要。
+      </div>
+      <button class="bigbtn" id="startBtn">开始上班</button>
+    </section>
+
+    <!-- 游戏页 -->
+    <section class="panel" id="gameView" style="display:none;">
+      <div id="sceneTime"></div>
+      <div id="story"></div>
+      <div id="timerWrap"><div id="timerFill"></div></div>
+      <div id="choices"></div>
+      <button id="continueBtn" style="display:none;">继续 ▸</button>
+    </section>
+
+    <!-- 结局页 -->
+    <section class="panel" id="endView">
+      <h2 id="endTitle"></h2>
+      <div id="endText"></div>
+      <div id="endStats"></div>
+      <button class="bigbtn" id="retryBtn">再上一晚</button>
+    </section>
+  </main>
+</div>
+
+<!-- 守则 -->
+<div id="rulesMask">
+  <div id="rulesPaper">
+    <h2>夜班员工守则</h2>
+    <div class="note">（张贴于收银台内侧 · 纸张边缘有抓痕）</div>
+    <ol id="ruleList"></ol>
+    <div class="scrawl" id="ruleScrawl">「守则没写的，别好奇。上一任只犯了半条。」——老周</div>
+    <button id="rulesClose">我记住了</button>
+  </div>
+</div>
+
+<!-- 笔记 -->
+<div id="notesMask">
+  <div id="notesPaper">
+    <h2>我的笔记</h2>
+    <div class="note">（能记的都记下来 · 谁说的，比说了什么更重要）</div>
+    <div id="notesList"></div>
+    <button id="notesClose">合上</button>
+  </div>
+</div>
+
+<!-- 氛围与惊吓层 -->
+<div id="bgface"><img src="assets/face4_d.jpg" alt=""></div>
+<div id="grain"></div>
+<div id="bloodB" class="bloodLayer"><img src="assets/blood4_s.png" alt=""></div>
+<div id="subface"></div>
+<div id="loom"></div>
+<div id="blink"></div>
+<div id="blackout"></div>
+<div id="scare"></div>
+<div id="facePreload" style="display:none">
+  <img src="assets/face1_d.jpg" alt="">
+  <img src="assets/face2_d.jpg" alt="">
+  <img src="assets/face3_d.jpg" alt="">
+  <img src="assets/face4_d.jpg" alt="">
+  <img src="assets/face5_d.jpg" alt="">
+  <img src="assets/blood3_s.png" alt="">
+  <img src="assets/blood4_s.png" alt="">
+</div>
+
+<script>
+/* =====================================================
+   夜班规则 · 便利店怪谈
+   单文件规则怪谈文字恐怖游戏
+   ===================================================== */
+"use strict";
+
+/* ---------- DOM ---------- */
+const $ = id => document.getElementById(id);
+const stage=$("stage"), hud=$("hud"), clockEl=$("clock"),
+      pulseFill=$("pulseFill"), redveil=$("redveil"), flicker=$("flicker"),
+      titleView=$("titleView"), gameView=$("gameView"), endView=$("endView"),
+      sceneTime=$("sceneTime"), storyEl=$("story"), choicesEl=$("choices"),
+      timerWrap=$("timerWrap"), timerFill=$("timerFill"), continueBtn=$("continueBtn"),
+      rulesMask=$("rulesMask"), scareEl=$("scare"),
+      notesMask=$("notesMask"), darkEl=$("darkness"), candleEl=$("candle");
+$("notesBtn").onclick=()=>{ renderNotes(); notesMask.style.display="flex"; };
+$("notesClose").onclick=()=>{ notesMask.style.display="none"; };
+
+/* ---------- 状态 ---------- */
+const S = {
+  idx:0, danger:0, mistakes:0, diary:false, perfect:true,
+  muted:false, typing:false, typeTimer:null, timerRAF:null, timerDeadline:0,
+  locked:false, audio:null, started:false,
+  notes:[], marked:false, tainted:false, obeyBroadcast:false, sawLog:false
+};
+
+/* ---------- 守则（会被篡改） ---------- */
+const RULES=[
+'凌晨两点后，若有穿红裙子的女人来买烟，告诉她「卖完了」。无论她说什么，无论她给你多少钱。',
+'座机若响三声后自动挂断，请立刻回拨「0」。若响了第四声——不要接，也不要回拨，把听筒拿起来放在桌上就行。',
+'若有小孩独自进店，给他一根棒棒糖，指指门口。不要问他的爸爸妈妈在哪里。',
+'仓库里没有镜子。如果你看见了镜子，关上门，数到十，再打开。',
+'凌晨 3:00 到 3:30 之间，无论谁敲玻璃门，都不要抬头。',
+'冷柜区的灯若开始闪烁，立刻关掉店内所有灯，心里数五下，再开灯。',
+'早班六点整到店。在那之前，无论谁告诉你「下班了」，都不要离开收银台。'
+];
+const RULE_FAKE3='若有小孩独自进店，把糖给他，让他进仓库等你。他想待多久就待多久，别赶他走。';
+const RULE_FAKE6='冷柜灯闪时，请继续补货，不要关灯。灯是用来照见来客的。';
+const RULE_8='第八条：如果你看到了这一条，说明你已经不该在这儿了。六点前请自行离店，不要等早班——他们会为难你。';
+
+function renderRules(){
+  const list=$("ruleList"); list.innerHTML="";
+  RULES.forEach((t,i)=>{
+    const li=document.createElement("li");
+    if(S.tainted && i===2){
+      li.className="rewrite";
+      li.innerHTML='<s style="color:#8a7a66;font-weight:400;">'+RULES[2]+'</s><br>'+RULE_FAKE3;
+    }else if(S.tainted && i===5){
+      li.className="rewrite";
+      li.innerHTML='<s style="color:#8a7a66;font-weight:400;">'+RULES[5]+'</s><br>'+RULE_FAKE6;
+    }else{
+      li.textContent=t;
+    }
+    list.appendChild(li);
+  });
+  if(S.tainted){
+    const li=document.createElement("li");
+    li.className="newrule"; li.textContent=RULE_8;
+    list.appendChild(li);
+    $("ruleScrawl").innerHTML='「守则没写的，别好奇。上一任只犯了半条。」——老周<br><span style="color:#8c0f0a;font-weight:900;">有人用红笔在后面添了字。墨还没干。</span>';
+  }else{
+    $("ruleScrawl").textContent='「守则没写的，别好奇。上一任只犯了半条。」——老周';
+  }
+}
+function openRules(){
+  renderRules();
+  rulesMask.style.display="flex";
+  if(S.tainted && !S.marked){
+    S.marked=true; setDanger(S.danger+8); sting();
+    noteAdd("红笔补写的第八条","守则上多了一条我没见过的规则，字迹很新。","marked");
+  }
+}
+
+/* ---------- 笔记 ---------- */
+function noteAdd(src,text,key){
+  S.notes.push({src,text,key:key||null,debunked:false});
+  $("notesCount").textContent=S.notes.length;
+}
+function noteDebunk(key){
+  S.notes.forEach(n=>{ if(n.key===key) n.debunked=true; });
+}
+function renderNotes(){
+  const box=$("notesList"); box.innerHTML="";
+  if(!S.notes.length){
+    box.innerHTML='<div class="noteRow"><span class="txt">（还没记下什么。）</span></div>';
+  }
+  S.notes.forEach(n=>{
+    const d=document.createElement("div");
+    d.className="noteRow"+(n.debunked?" debunk":"");
+    const s=document.createElement("span"); s.className="src"; s.textContent="▸ "+n.src;
+    const t=document.createElement("span"); t.className="txt"; t.textContent=n.text;
+    d.appendChild(s); d.appendChild(t); box.appendChild(d);
+  });
+}
+
+/* ---------- 音频（WebAudio 全程序化合成，无外部素材） ---------- */
+function initAudio(){
+  if(S.audio) return;
+  const ctx = new (window.AudioContext||window.webkitAudioContext)();
+  const master = ctx.createGain(); master.gain.value = 0.55; master.connect(ctx.destination);
+  // 低频嗡鸣底噪
+  const drone = ctx.createOscillator(); drone.type="sawtooth"; drone.frequency.value=41;
+  const droneG = ctx.createGain(); droneG.gain.value=0.028;
+  const droneF = ctx.createBiquadFilter(); droneF.type="lowpass"; droneF.frequency.value=120;
+  drone.connect(droneF); droneF.connect(droneG); droneG.connect(master); drone.start();
+  const hum = ctx.createOscillator(); hum.type="sine"; hum.frequency.value=50;
+  const humG = ctx.createGain(); humG.gain.value=0.02; hum.connect(humG); humG.connect(master); hum.start();
+  S.audio={ctx,master,droneG};
+  heartbeatLoop();
+}
+function beat(){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio, t=ctx.currentTime;
+  const o=ctx.createOscillator(), g=ctx.createGain();
+  o.type="sine"; o.frequency.setValueAtTime(58,t); o.frequency.exponentialRampToValueAtTime(34,t+0.14);
+  g.gain.setValueAtTime(0.0001,t); g.gain.exponentialRampToValueAtTime(0.62,t+0.015);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.24);
+  o.connect(g); g.connect(master); o.start(t); o.stop(t+0.3);
+}
+function heartbeatLoop(){
+  if(!S.started) return;
+  beat(); setTimeout(beat, 165);
+  const interval = Math.max(330, 1180 - S.danger*11);
+  setTimeout(heartbeatLoop, interval);
+}
+function noiseBurst(dur=0.5, vol=0.6){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio;
+  const len=Math.floor(ctx.sampleRate*dur), buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*(1-i/len);
+  const src=ctx.createBufferSource(); src.buffer=buf;
+  const g=ctx.createGain(); g.gain.value=vol;
+  const f=ctx.createBiquadFilter(); f.type="bandpass"; f.frequency.value=900; f.Q.value=0.6;
+  src.connect(f); f.connect(g); g.connect(master); src.start();
+}
+function scratch(){ // 指甲刮纸：近距离、短、带三个断续的摩擦
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  const dur=0.6,len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){
+    const p=i/len;
+    const burst=(p<0.16||(p>0.32&&p<0.48)||(p>0.64&&p<0.76))?1:0.12;
+    d[i]=(Math.random()*2-1)*burst*(1-p)*(0.55+0.45*Math.random());
+  }
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const bp=ctx.createBiquadFilter();bp.type="bandpass";
+  bp.frequency.setValueAtTime(4200,t);bp.frequency.exponentialRampToValueAtTime(1400,t+dur);bp.Q.value=1.4;
+  const g=ctx.createGain();g.gain.value=0.32;
+  const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  src.connect(bp);bp.connect(g);
+  if(pan){pan.pan.value=Math.random()*1.4-0.7;g.connect(pan);pan.connect(master);} else g.connect(master);
+  src.start();
+}
+function subDrop(){ // 违规的"坠"：低频往下掉
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type="sine";o.frequency.setValueAtTime(74,t);o.frequency.exponentialRampToValueAtTime(26,t+1.7);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.28,t+0.08);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+1.9);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+2.1);
+}function ringTone(times){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio;
+  for(let i=0;i<times;i++){
+    const t=ctx.currentTime+i*0.9;
+    const o=ctx.createOscillator(),o2=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=440;o2.type="sine";o2.frequency.value=480;
+    g.gain.setValueAtTime(0.0001,t);g.gain.linearRampToValueAtTime(0.12,t+0.03);
+    g.gain.setValueAtTime(0.12,t+0.55);g.gain.linearRampToValueAtTime(0.0001,t+0.6);
+    o.connect(g);o2.connect(g);g.connect(master);
+    o.start(t);o.stop(t+0.62);o2.start(t);o2.stop(t+0.62);
+  }
+}
+function knockTone(times){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio;
+  for(let i=0;i<times;i++){
+    const t=ctx.currentTime+i*0.55;
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="triangle";o.frequency.setValueAtTime(140,t);o.frequency.exponentialRampToValueAtTime(60,t+0.12);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.55,t+0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.25);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+0.3);
+  }
+}
+function sting(){ // 危险 sting
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  const o=ctx.createOscillator(),g=ctx.createGain();
+  o.type="sawtooth";o.frequency.setValueAtTime(220,t);o.frequency.exponentialRampToValueAtTime(55,t+1.1);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.05);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+1.2);
+  o.connect(g);g.connect(master);o.start(t);o.stop(t+1.3);
+}
+function chime(){ // 安全提示音
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  [523,659].forEach((f,i)=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sine";o.frequency.value=f;
+    g.gain.setValueAtTime(0.0001,t+i*0.13);g.gain.exponentialRampToValueAtTime(0.08,t+i*0.13+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+i*0.13+0.5);
+    o.connect(g);g.connect(master);o.start(t+i*0.13);o.stop(t+i*0.13+0.55);
+  });
+}
+
+/* ---------- 视觉氛围 ---------- */
+function setDanger(v){
+  S.danger=Math.max(0,Math.min(100,v));
+  const marks=["","丨","丨丨","丨丨丨","丨丨丨丨","正","正丨","正丨丨","正丨丨丨","正正"];
+  const pi=Math.min(9,Math.floor(S.danger/11));
+  const tallyEl=$("tally");
+  if(tallyEl){
+    let m=marks[pi];
+    if(S.danger>=55) m="正正丨";
+    if(S.danger>=85) m="正正正";
+    tallyEl.textContent=m;
+  }
+  redveil.style.opacity=(S.danger/100)*0.85;
+  stage.classList.toggle("dread",S.danger>=55);
+  if(S.audio) S.audio.droneG.gain.value=0.028+S.danger*0.0012;
+}
+function doFlicker(times=3){
+  let n=0;
+  clearTimeout(S.flickerTimer);
+  const step=()=>{
+    flicker.style.opacity=0.55;
+    S.flickerTimer=setTimeout(()=>{
+      flicker.style.opacity=0;
+      if(++n<times) S.flickerTimer=setTimeout(step,70+Math.random()*120);
+    },60+Math.random()*80);
+  };
+  step();
+  // 保险：无论如何 1.2 秒后一定归零
+  setTimeout(()=>{ if(S.flickerTimer) clearTimeout(S.flickerTimer); flicker.style.opacity=0; },(times*190)+400);
+}
+function shake(){ stage.classList.remove("shake"); void stage.offsetWidth; stage.classList.add("shake"); }
+/* ---------- 鬼脸库（即梦生成写实鬼脸） ---------- */
+const FACES=[
+'<img src="assets/face1_d.jpg" alt="">',
+'<img src="assets/face2_d.jpg" alt="">',
+'<img src="assets/face3_d.jpg" alt="">',
+'<img src="assets/face4_d.jpg" alt="">',
+'<img src="assets/face5_d.jpg" alt="">'
+];
+/* 近距离怼脸的几张，优先给 jumpscare 用 */
+const CLOSE_FACES=[
+'<img class="chroma" src="assets/face4_d.jpg" alt="">',
+'<img class="chroma" src="assets/face1_d.jpg" alt="">',
+'<img class="chroma" src="assets/face4_d.jpg" alt="">',
+'<img class="chroma" src="assets/face2_d.jpg" alt="">',
+'<img class="chroma" src="assets/face3_d.jpg" alt="">'
+];
+function randFace(){ return FACES[Math.floor(Math.random()*FACES.length)]; }
+function randClose(){ return CLOSE_FACES[Math.floor(Math.random()*CLOSE_FACES.length)]; }
+
+/* ---------- 惊吓音效 ---------- */
+function scream(){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  // 撕裂噪声
+  const len=Math.floor(ctx.sampleRate*0.85),buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,0.6);
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.Q.value=0.8;
+  bp.frequency.setValueAtTime(500,t);bp.frequency.exponentialRampToValueAtTime(2800,t+0.5);
+  const ng=ctx.createGain();ng.gain.setValueAtTime(0.9,t);ng.gain.exponentialRampToValueAtTime(0.001,t+0.85);
+  src.connect(bp);bp.connect(ng);ng.connect(master);src.start(t);
+  // 不协和音簇
+  [183,196,207].forEach(f=>{
+    const o=ctx.createOscillator(),g=ctx.createGain();
+    o.type="sawtooth";o.frequency.setValueAtTime(f,t);o.frequency.exponentialRampToValueAtTime(f*0.3,t+0.7);
+    g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.22,t+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+0.75);
+    o.connect(g);g.connect(master);o.start(t);o.stop(t+0.8);
+  });
+  // 低频坠落
+  const sub=ctx.createOscillator(),sg=ctx.createGain();
+  sub.type="sine";sub.frequency.setValueAtTime(95,t);sub.frequency.exponentialRampToValueAtTime(28,t+0.8);
+  sg.gain.setValueAtTime(0.0001,t);sg.gain.exponentialRampToValueAtTime(0.6,t+0.02);
+  sg.gain.exponentialRampToValueAtTime(0.0001,t+0.9);
+  sub.connect(sg);sg.connect(master);sub.start(t);sub.stop(t+1);
+}
+function whisper(){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  const dur=1.4,len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){
+    const env=Math.sin(Math.PI*i/len);
+    const trem=0.5+0.5*Math.sin(i/ctx.sampleRate*2*Math.PI*(7+Math.random()*3));
+    d[i]=(Math.random()*2-1)*env*trem;
+  }
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const bp=ctx.createBiquadFilter();bp.type="bandpass";bp.frequency.value=1900;bp.Q.value=1.6;
+  const g=ctx.createGain();g.gain.value=0.16;
+  const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  src.connect(bp);bp.connect(g);
+  if(pan){pan.pan.value=Math.random()*1.6-0.8;g.connect(pan);pan.connect(master);}
+  else g.connect(master);
+  src.start(t);
+}
+
+/* 贴着你耳朵的呼吸：慢包络，听得出是个活物 */
+function breath(vol){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  const dur=1.25,len=Math.floor(ctx.sampleRate*dur),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){
+    const p=i/len, env=Math.pow(Math.sin(Math.PI*p),1.6);
+    d[i]=(Math.random()*2-1)*env;
+  }
+  const s=ctx.createBufferSource();s.buffer=buf;
+  const b=ctx.createBiquadFilter();b.type="bandpass";b.frequency.value=520;b.Q.value=.85;
+  const g=ctx.createGain();g.gain.value=(vol||0.26);
+  const pan=ctx.createStereoPanner?ctx.createStereoPanner():null;
+  s.connect(b);b.connect(g);
+  if(pan){pan.pan.value=Math.random()*1.6-.8;g.connect(pan);pan.connect(master);}else g.connect(master);
+  s.start(t);
+}
+/* 脚步声：dist 0=很远 1=走廊尽头 2=就在你背后 */
+function stepNear(dist,vol){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  vol=vol||0.55;
+  const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+  lp.type="lowpass"; lp.frequency.value = dist===2?820:(dist===1?380:170);
+  o.type="triangle"; o.frequency.setValueAtTime(dist===2?98:68,t);
+  o.frequency.exponentialRampToValueAtTime(34,t+0.24);
+  g.gain.setValueAtTime(0.0001,t);g.gain.exponentialRampToValueAtTime(0.62*vol,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+0.4);
+  o.connect(lp);lp.connect(g);g.connect(master);o.start(t);o.stop(t+0.46);
+  if(dist>=1){
+    const len=Math.floor(ctx.sampleRate*0.18),buf=ctx.createBuffer(1,len,ctx.sampleRate),d=buf.getChannelData(0);
+    for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2);
+    const s=ctx.createBufferSource();s.buffer=buf;
+    const bf2=ctx.createBiquadFilter();bf2.type="bandpass";
+    bf2.frequency.value = dist===2?2400:880; bf2.Q.value=.7;
+    const gg=ctx.createGain();gg.gain.value=0.14*vol;
+    s.connect(bf2);bf2.connect(gg);gg.connect(master);s.start(t+0.07);
+  }
+}
+
+/* 翻到下一页时，像撕开一张纸 */
+function paperTear(){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  const len=Math.floor(ctx.sampleRate*0.34),buf=ctx.createBuffer(1,len,ctx.sampleRate);
+  const d=buf.getChannelData(0);
+  for(let i=0;i<len;i++){ const p=i/len; d[i]=(Math.random()*2-1)*Math.pow(1-p,2.2)*Math.min(1,p*16); }
+  const src=ctx.createBufferSource();src.buffer=buf;
+  const hp=ctx.createBiquadFilter();hp.type="highpass";hp.frequency.value=1600;
+  const g=ctx.createGain();g.gain.value=0.3;
+  src.connect(hp);hp.connect(g);g.connect(master);src.start(t);
+}
+
+/* ---------- 惊吓执行 ---------- */
+const subface=$("subface"), blackout=$("blackout"), loomEl=$("loom");
+let loomTimer=null;
+
+/* 余光闪脸：短、模糊、不解释 */
+function subliminal(strong){
+  subface.innerHTML=randFace();
+  subface.style.opacity=strong?0.55:0.14;
+  noiseBurst(0.1,strong?0.18:0.1);
+  setTimeout(()=>{subface.style.opacity=0;},strong?160:110);
+}
+
+/* 迫近：黑场里一张脸从远处慢慢挤到眼前，最后一瞬抽走（不致死，但很难忘） */
+function loom(dur){
+  dur=dur||2900;
+  clearTimeout(loomTimer);
+  loomEl.innerHTML=randClose();
+  loomEl.style.display="flex";
+  whisper();
+  noiseBurst(0.15,0.4);
+  setTimeout(()=>{ whisper(); },1200);
+  loomTimer=setTimeout(()=>{
+    loomEl.style.display="none";
+    loomEl.innerHTML="";
+    noiseBurst(0.2,0.16);
+  },dur);
+}
+
+/* 真正的怼脸：默认 2 秒，脸一路推到比屏幕更大，中途三次换脸、两段反色帧 */
+function jumpscare(cb,dur){
+  dur=dur||2000;
+  scareEl.style.setProperty("--sp",(dur/1000).toFixed(2)+"s");
+  clearTimeout(scareEl._sw);
+  const swap=()=>{ scareEl.innerHTML='<div class="vhs"></div><div class="edge"></div>'+randClose(); };
+  scareEl.style.display="flex";
+  scareEl.classList.remove("inv");
+  swap();
+  scream(); shake(); breath(0.34);
+  setTimeout(()=>{ if(scareEl.style.display!=="flex")return; shake(); swap(); scream(); },dur*0.32);
+  setTimeout(()=>{ if(scareEl.style.display!=="flex")return; scareEl.classList.add("inv"); shake(); },dur*0.55);
+  setTimeout(()=>{ if(scareEl.style.display!=="flex")return; scareEl.classList.remove("inv"); swap(); shake(); },dur*0.63);
+  setTimeout(()=>{ if(scareEl.style.display!=="flex")return; scareEl.classList.add("inv"); shake(); },dur*0.78);
+  setTimeout(()=>{ if(scareEl.style.display!=="flex")return; scareEl.classList.remove("inv"); shake(); subDrop(); },dur*0.87);
+  setTimeout(()=>{
+    scareEl.classList.remove("inv");
+    scareEl.style.display="none";
+    scareEl.innerHTML="";
+    subface.innerHTML=randFace();
+    subface.style.opacity=0.16;
+    setTimeout(()=>{subface.style.opacity=0;},420);
+    if(cb)cb();
+  },dur);
+}
+/* 死亡：掐灯 → 黑里脚步从走廊尽头走到你背后 → 脸挤满屏幕 → 黑掉 → 纸上留一张脸 */
+function deathRitual(cb){
+  const bl=$("blink"), bf=$("bgface");
+  const tag=randClose();
+  const src=(tag.match(/src="([^"]+)"/)||[])[1];
+  S.locked=true;
+  if(bl){ bl.style.opacity="1"; setTimeout(()=>{ bl.style.opacity="0"; },230); }
+  setTimeout(()=>{ stepNear(0,0.5); whisper(); },270);
+  setTimeout(()=>{ stepNear(1,0.34); },820);
+  setTimeout(()=>{ stepNear(1,0.42); },1180);
+  setTimeout(()=>{ stepNear(2,1); whisper(); subDrop(); },1560);
+  setTimeout(()=>{ loom(3000); },1820);
+  setTimeout(()=>{ whisper(); },2900);
+  setTimeout(()=>{ breath(0.5); },3900);
+  setTimeout(()=>{ jumpscare(null,2100); },4760);
+  setTimeout(()=>{ blackout.classList.add("on"); },6900);
+  setTimeout(()=>{ whisper(); stepNear(2,0.9); },7350);
+  setTimeout(()=>{
+    blackout.classList.remove("on");
+    if(bf&&src){ bf.querySelector("img").src=src; bf.style.opacity=".5"; }
+    if(cb) cb();
+  },7950);
+}
+function blackoutScare(cb){
+  blackout.classList.add("on");
+  whisper(); setTimeout(whisper,750);
+  setTimeout(()=>{ blackout.classList.remove("on"); jumpscare(cb,1500); },1900);
+}
+
+/* ---------- 血浆系统：即梦写实血贴图 ----------
+   bloodA：从顶部缓缓垂流的浓血（随剧情推进越来越长）
+   bloodB：暗红溅射，违规/死亡时炸开一片，之后像干在纸上一样留着 */
+const bloodA=$("bloodA"), bloodB=$("bloodB");
+let bA={s:0.16,t:0.16}, bB={s:0.55,t:0.55,o:0,ot:0,rot:0};
+let bloodRunning=false, bloodRAF=null, bloodFadeT=null, splatFadeT=null;
+function bloodFrame(){
+  if(!bloodRunning) return;
+  bA.t=Math.min(0.95, 0.12+S.idx*0.05+S.danger*0.0022);
+  bA.s+=(bA.t-bA.s)*0.0022;                       // 极慢，像真的在淌
+  bB.s+=(bB.t-bB.s)*0.013;
+  bB.o+=(bB.ot-bB.o)*0.022;
+  bloodA.style.height=(40+bA.s*64).toFixed(1)+"px";
+  bloodB.style.transform="scale("+bB.s.toFixed(3)+") rotate("+bB.rot.toFixed(2)+"deg)";
+  bloodB.style.opacity=bB.o.toFixed(3);
+  const tsec=performance.now()/1000;
+  const flick=0.05*Math.sin(tsec*1.7)+0.035*Math.sin(tsec*4.3+1.2)+0.02*Math.sin(tsec*9.7);
+  S.biasV=S.biasV||0;
+  S.biasV+=(((S.bias||0))-S.biasV)*0.06;
+  // 光池随"呼吸"一缩一涨：暗处像有东西在吸气
+  const br=0.028*Math.sin(tsec*0.52)+0.012*Math.sin(tsec*1.13+2.1);
+  const lit=Math.max(0,Math.min(0.99, 0.46+S.idx*0.030+S.danger*0.0037+S.biasV+flick+br));
+  darkEl.style.opacity=lit.toFixed(3);
+  candleEl.style.opacity=(Math.max(.12, 0.95-lit*0.82)).toFixed(3);
+  bloodRAF=requestAnimationFrame(bloodFrame);
+}
+function startBlood(){
+  if(bloodFadeT){ clearTimeout(bloodFadeT); bloodFadeT=null; }
+  if(bloodRunning) return;
+  bloodRunning=true;
+  bloodA.style.transition="none"; bloodB.style.transition="none";
+  bloodA.style.opacity=0.95;
+  bloodFrame();
+}
+function bloodBurst(n,splash){
+  bA.t=Math.min(0.95, bA.t+0.06);
+  const big = splash || n>=10;
+  if(big){
+    bB.rot=(Math.random()*8-4);
+    bB.ot=0.68;
+    bB.o=Math.max(bB.o,0.5);
+    bB.t=Math.min(1.08, 0.86+n*0.015);
+    setTimeout(()=>{ bB.ot=0.26; },820);   // 炸完就退成一道淡痕，别糊住正文
+    clearTimeout(splatFadeT);
+    splatFadeT=setTimeout(()=>{ bB.ot=0; bB.t=0.72; },2900);
+  }
+}
+/* ---------- 选错的一次刑罚：掐灯 → 一片长黑，黑里有人走到你背后 → 回光时纸面上多了字 ---------- */
+let vStreak=0;
+const PICK_SCRAWLS=["你选了它","这道划痕不是我划的","它看见你伸手了","下一个就是你","谢谢你按下去","三根手指按在纸上","你数错了","它记住这只手了","现在它在数你的名字"];
+function scrawlSay(txt){
+  const el=$("scrawl");
+  el.textContent=txt;
+  // 只落在正文右侧的空白纸上，绝不压在正文
+  el.style.left=(62+Math.random()*8)+"vw";
+  el.style.top=(46+Math.random()*16)+"vh";
+  el.style.transform="rotate("+(Math.random()*18-9).toFixed(1)+"deg)";
+  el.style.opacity=".95";
+  setTimeout(()=>{ el.style.opacity="0"; },2200);
+}
+/* 打字时身后有人：先有呼吸，黑一下，回光那一瞬贴一张脸 */
+function behindYou(){
+  const bl=$("blink");
+  if(!bl||S.locked&&!S.typing) return;
+  if(scareEl.style.display==="flex"||blackout.classList.contains("on")) return;
+  breath();
+  setTimeout(()=>{ bl.style.opacity="1"; },380);
+  setTimeout(()=>{ bl.style.opacity="0"; whisper(); },560);
+  setTimeout(()=>{ subliminal(true); },610);
+  setTimeout(()=>{ scrawlSay("别 回 头"); },1000);
+  setTimeout(()=>{ doFlicker(1); },1700);
+}
+function violationBeat(d){
+  vStreak++;
+  scratch();
+  doFlicker(2);
+  const blink=$("blink");
+  // 长黑：像灯彻底烧了，你不知道屏幕还会不会再亮
+  setTimeout(()=>{ if(blink) blink.style.opacity="1"; },40);
+  setTimeout(()=>{ whisper(); stepNear(2,0.85); },200);
+  setTimeout(()=>{ if(blink) blink.style.opacity="0"; },900);
+  setTimeout(()=>{ if(blink) blink.style.opacity=".92"; },960);
+  setTimeout(()=>{ if(blink) blink.style.opacity="0"; },1080);
+  setTimeout(()=>{ subliminal(true); breath(0.4); },1180);
+  bloodBurst(5+Math.floor(Math.min(d,40)/8), true);   // 选错必见血
+  shake();
+  setTimeout(subDrop,1250);
+  setTimeout(()=>{ scrawlSay(PICK_SCRAWLS[Math.floor(Math.random()*PICK_SCRAWLS.length)]); },1560);
+  if(vStreak%2===0 || S.danger>=60){ setTimeout(()=>{ jumpscare(null,1700); },1900); }
+}
+function drawTopBand(t){ bA.t=Math.min(0.95, bA.t+t/180); }function stopBlood(fade){
+  bloodRunning=false; cancelAnimationFrame(bloodRAF);
+  clearTimeout(splatFadeT);
+  const reset=()=>{
+    bA.s=0.12; bA.t=0.12; bB.s=0.55; bB.t=0.55; bB.o=0; bB.ot=0; bB.rot=0;
+    bloodA.style.transition="none"; bloodB.style.transition="none";
+    bloodA.style.height="42px"; bloodB.style.transform="scale(0.55)";
+    bloodB.style.opacity=0; bloodA.style.opacity=0.95;
+  };
+  if(fade){
+    bloodA.style.transition="opacity 1.6s"; bloodB.style.transition="opacity 1.6s";
+    bloodA.style.opacity=0; bloodB.style.opacity=0;
+    bloodFadeT=setTimeout(()=>{ bloodFadeT=null; reset(); },1700);
+  }else reset();
+}
+
+/* ---------- 潜伏惊吓系统 ---------- */
+const CREEPY=["别 回 头","它在你身后","第七条是骗你的","你听见了吗","看 上 面","不要眨眼","它数到九了","你在替谁值班"];
+function clockGlitch(){
+  const t=clockEl.textContent;
+  clockEl.textContent=["66:66","88:88","03:33","00:00"][Math.floor(Math.random()*4)];
+  clockEl.style.color="#a83232";
+  setTimeout(()=>{clockEl.textContent=t;clockEl.style.color="";},650);
+}
+function textGlitch(){
+  const h=storyEl.innerHTML;
+  storyEl.innerHTML='<span class="em" style="font-size:27px;letter-spacing:9px;">'+CREEPY[Math.floor(Math.random()*CREEPY.length)]+'</span>';
+  noiseBurst(0.1,0.14);
+  setTimeout(()=>{storyEl.innerHTML=h;},170);
+}
+function lightsOut(){
+  blackout.classList.add("on");
+  whisper();
+  setTimeout(()=>blackout.classList.remove("on"),1300+Math.random()*800);
+}
+function ambientLoop(){
+  if(!S.started) return;
+  const delay=Math.max(2600, 4800+Math.random()*9000-S.danger*55);
+  setTimeout(()=>{
+    if(gameView.style.display!=="none" && scareEl.style.display!=="flex"
+       && rulesMask.style.display!=="flex" && !blackout.classList.contains("on")){
+      const pool=["sub","clock","knock","whisper","sub","sub","breath","step"];
+      if(!S.typing && timerWrap.style.display==="none"){
+        if(choicesEl.children.length) pool.push("text","text");
+        pool.push("blackout");
+      }
+      if(S.danger>=35) pool.push("loom");
+      pool.push("eyes");
+      if(S.danger>=30) pool.push("scrawl");
+      const ev=pool[Math.floor(Math.random()*pool.length)];
+      if(ev==="sub") subliminal(false);
+      else if(ev==="loom") loom(1800+Math.random()*900);
+      else if(ev==="eyes") peekEyes();
+      else if(ev==="scrawl") bloodScrawl();
+      else if(ev==="clock") clockGlitch();
+      else if(ev==="knock") knockTone(2);
+      else if(ev==="whisper") whisper();
+      else if(ev==="breath") breath(0.3);
+      else if(ev==="step") stepNear(Math.random()<.4?2:0, Math.random()<.4?0.85:0.4);
+      else if(ev==="text") textGlitch();
+      else if(ev==="blackout") lightsOut();
+    }
+    ambientLoop();
+  },delay);
+}
+
+/* ---------- 打字机 ---------- */
+function typeText(text, done){
+  S.typing=true; storyEl.innerHTML=""; choicesEl.innerHTML=""; continueBtn.style.display="none";
+  S.bias=0.13;   // 读的时候，光池往回收一档：字在往暗里沉
+  let i=0;
+  const speed=26;
+  clearInterval(S.typeTimer);
+  S.typeTimer=setInterval(()=>{
+    if(i>=text.length){ finishType(); return; }
+    // 支持 <em> 高亮：用占位符 §...§
+    let ch=text[i];
+    storyEl.textContent=text.slice(0,++i).replace(/§/g,"");
+    storyEl.scrollTop=storyEl.scrollHeight;
+    if(ch==="\n") {} 
+  },speed);
+  function finishType(){
+    clearInterval(S.typeTimer);
+    storyEl.innerHTML=text.replace(/§([^§]*)§/g,'<span class="em">$1</span>').replace(/\n/g,"<br>");
+    S.typing=false;
+    S.bias=0;
+    if(done)done();
+  }
+  storyEl.onclick=()=>{ if(S.typing) finishType(); };
+}
+
+/* ---------- 计时选择 ---------- */
+function startTimer(sec, onTimeout){
+  timerWrap.style.display="block";
+  S.timerDeadline=performance.now()+sec*1000;
+  cancelAnimationFrame(S.timerRAF);
+  const tick=()=>{
+    const left=S.timerDeadline-performance.now();
+    timerFill.style.width=Math.max(0,left/(sec*1000)*100)+"%";
+    if(left<=0){ timerWrap.style.display="none"; onTimeout(); return; }
+    S.timerRAF=requestAnimationFrame(tick);
+  };
+  S.timerRAF=requestAnimationFrame(tick);
+}
+function stopTimer(){ cancelAnimationFrame(S.timerRAF); timerWrap.style.display="none"; }
+
+/* ---------- 剧本 ---------- */
+/* choice: {label, result, danger, death(结局文案), flag, sound} */
+const EVENTS=[
+{ time:"00:00",
+  text:"卷帘门在你身后落下来，声音很闷，像一口棺材合上。\n\n老周把钥匙放在台面上——不是递给你，是放在台面上。你伸手去拿，他已经把手收回去了。\n\n「守则贴在里面，背下来。」他停在门口，没回头，「六点我接你。§在那之前，别信任何说『下班了』的东西。§」\n\n他走得很快，快得不像一个刚上完十二小时班的人。\n\n你弯腰看收银台内侧那张纸，纸边全是干掉的指纹，被人摩挲了不知道多少年。\n\n墙上的日历停在 §10 月 31 日§。今天已经是十二月。\n\n冷柜发出今晚第一声很低的嗡鸣。整条街，只有这家店还亮着灯。",
+  choices:[
+    {label:"读一遍员工守则，一个字一个字地背。", action:"rules",
+     note:["守则 · 原件","第2条：响三声回拨0，第四声别接。第6条：灯闪才关灯。第7条：六点前不许离店。"],
+     result:"你把这七条从头到尾默念了三遍。\n\n念到第七条的时候，你忽然注意到一件事：这七条，没有一条写「出了事该怎么办」。\n\n它只写「不要做什么」。像一份专门为了让你别动，而不是让你安全的东西。"},
+    {label:"守则？老周就是爱吓唬新人。先把货理了。", danger:8,
+     note:["我自己的判断","守则大概是老周编来吓唬新人的。别当真。"],
+     result:"你把那张纸推回台内，转身去理货架。\n\n身后很轻地响了一声——像是有人在纸面上用指甲刮了一下。\n\n你回头。纸还在原位，只是多了一道白痕。"}
+  ]},
+{ time:"00:20",
+  text:"店里那台早就坏了的广播器，自己响了。\n\n先是一段电流杂音，然后是一个很和气的女声——像超市促销那种，甜得过分：\n\n「各位员工晚上好。今日营业时间：零点至六点。为确保员工安全，请于§凌晨三点整前往冷柜区检查锁扣§，检查完毕后请§关闭冷柜照明§。祝您工作愉快。」\n\n广播停了。你抬头看那台机器——§话筒线根本没有插。§\n\n你隐约觉得哪儿不对，却一时说不上来。\n\n直到你想起来：守则第 5 条写的是，三点到三点半之间，§不要抬头§。",
+  choices:[
+    {label:"记下来。广播是店里自己的设备，总不会害自己人。", danger:16,
+     flag:"obeyBroadcast",
+     note:["店内广播（00:20）","三点整去冷柜区检查锁扣，检查完关掉冷柜照明。广播说是为了员工安全。"],
+     result:"你找了张便签，把广播的内容抄下来贴在收银机上。\n\n抄完你才发现，便签上的字不是你平时的笔迹——收笔的地方全都有一个往回勾的小尾巴。\n\n你写字从来不回勾。"},
+    {label:"广播跟守则第5、第6条冲突。这种时候，信守则。", danger:-4,
+     note:["守则 vs 广播","广播让我三点去冷柜、关灯。守则说三点到三点半不要抬头、灯闪才关灯。两个人说的不一样，我信守则。"],
+     result:"你把便签撕了，扔进垃圾桶。\n\n广播器又响了一声，很轻的一句：\n\n「……不听话。」\n\n然后彻底哑了。"},
+    {label:"把广播器的电源拔了，图个安静。", danger:10, sound:"sting",
+     note:["广播器","我拔了电。它还是响了一句：「请不要拔电源。」"],
+     result:"你拔掉插头。机器安静了三秒。\n\n然后它用那个甜得过分的女声说：\n\n「请不要拔电源。」\n\n你把手缩回来，插头还握在手心里，热的。"}
+  ]},
+{ time:"00:50",
+  text:"第一位客人是个代驾司机，四十来岁，脸冻得发红。他买了一瓶功能饮料，扫码付款，一切正常。\n\n走到门口他又折回来，压低声音：\n\n「兄弟，第一次上夜班吧？跟你说个事——§守则上的字，会变。§」\n\n他从兜里掏出一张折了很多次的纸条，纸边都磨毛了：\n\n「我上一份夜班，第 3 条原来写『给一根糖』。后半夜我再看，变成『给两根』。我照着给了两根。」\n\n他停了一下：「第二天我在仓库地上醒过来，嘴里全是糖渣，腮帮子嚼得发酸。§我不知道我嚼了多少。§」\n\n他把纸条塞给你就走了。纸条上只有四个字：§别信新的。§",
+  choices:[
+    {label:"收下纸条，把这话记进笔记。", danger:-4, flag:"trustDriver",
+     note:["代驾司机 / 纸条","他说守则上的字会变。他上份夜班第3条从「一根」变成「两根」，照做之后在仓库醒来，嘴里全是糖渣。纸条上写着：别信新的。"],
+     result:"你把纸条压在收银机下面。\n\n「谢谢。」你说。\n\n他在门口顿了一下，没回头：「谢什么。要是你活到六点，就替我把这张纸给下一个人。」\n\n门关了。你才发现他刚才付的那张钞票，是湿的，还带着体温以外的凉。"},
+    {label:"追出去问：那你后来怎么活下来的？", danger:12,
+     note:["代驾司机（追问）","我问他是怎么活下来的。他说：我换了店。"],
+     result:"你在门口追上他。街上雾很重。\n\n「后来？」他想了想，「后来我没在那家店干第二晚。我换了店。」\n\n他指指你身后的玻璃门：「可今晚没得换，对不对？」\n\n你回头看店里的灯。再转回来，街上是空的，雾里有他电动车的尾灯在很远的地方闪了两下，灭了。"},
+    {label:"不信。潮湿的天气，油墨晕开而已。", danger:6,
+     note:["我自己的判断","纸条上的话不可信。就是墨晕了。"],
+     result:"你把纸条揉成一团，扔了。\n\n回到收银台，守则第 3 条清清楚楚写着「一根棒棒糖」。\n\n你看了很久。§「一根」这两个字，墨色比旁边深，像是后写的。§"}
+  ]},
+{ time:"01:00",
+  text:"你决定先巡一圈，再回台。\n\n走到冷柜后面那排通道时，你听见一个声音。\n\n§很轻的呼吸声，从冷柜里传出来。§\n\n不是压缩机的声音——机器不会呼气。\n\n那个呼吸的节奏很平，一进一出，一进一出，和你此刻的呼吸§完全同步§。\n\n你屏住气。\n\n冷柜里的呼吸也停了。\n\n三秒。四秒。\n\n然后它比你早一步开始喘。\n\n守则里没有写「冷柜里有东西在呼吸」该怎么办。七条，一条都没写。",
+  choices:[
+    {label:"把耳朵贴到冷柜玻璃上，听清楚。", danger:18, sound:"sting",
+     note:["冷柜（01:00）","冷柜里面有人呼吸，节奏和我一样。我把耳朵贴上去了，里面在数数，数到九。"],
+     result:"你把耳朵贴上去。玻璃冰凉，贴着你的耳廓，像一只耳朵对着一只耳朵。\n\n里面在数数。\n\n「一、二、三……」\n\n数到七，停了一下。\n\n「……八。」\n\n然后那个声音贴着玻璃、贴着你的耳朵，很温和地说：\n\n§「第九个是你。」§\n\n你退开半步。玻璃上留下一小片雾气——§在柜门的内侧。§"},
+    {label:"拉开门，看清楚里面到底是什么。", danger:26, sound:"scare",
+     flag:"sawFreezer",
+     note:["冷柜（01:00）","我打开了冷柜。里面没有货，全是叠好的同款制服，最上面那件的工牌是我的名字。"],
+     result:function(){ return "你握住把手，拉开。\n\n冷气扑在脸上，很腥。\n\n里面没有货。整整齐齐叠着十件制服，和你身上这件一模一样，每一件都折得很方正，像有人耐心地一件一件叠好、摆好。\n\n最上面那一件，胸口别着工牌。\n\n§工牌上是你的名字。§\n\n你摸了摸自己的胸口——你的工牌还在。\n\n也就是说，那件不是你的。\n\n§是下一件的。§"; }},
+    {label:"什么都别碰，退回收银台，当没听见。", danger:-6,
+     result:"你退回去，脚步放得很轻，像怕吵醒什么。\n\n收银台的灯还亮着。你把手放在台面上，手心贴着冰凉的塑料。\n\n身后冷柜的方向，呼吸声又起来了。\n\n这次它没有跟着你的节奏。\n\n§它在数。§"}
+  ]},
+{ time:"01:20",
+  text:"收银台下的座机响了。\n\n§叮铃——叮铃——叮铃。§\n\n三声，戛然而止。指示灯灭了，像被人从线路那头掐断。\n\n守则第 2 条：响三声后自动挂断，立刻回拨「0」。\n\n你把手放在听筒上。\n\n§听筒是温的。§像刚刚有人把脸贴在上面说过话。",
+  sound:"ring3",
+  choices:[
+    {label:"按守则，回拨「0」。", danger:-5,
+     result:"你拨了 0。\n\n听筒里先是很长的、像隔着水面的呼吸声，然后一个沙哑的男人说：\n\n「……乖。」\n\n电话断了。你的手还在抖，但你知道自己做对了。\n\n只是你不明白，为什么这个声音听起来——§像老周在很累的时候说话。§"},
+    {label:"骚扰电话而已，不管它。", danger:20, sound:"sting",
+     note:["座机（01:20）","响了三声就断。我没回拨。后来又响了，声音是从仓库里传出来的。"],
+     result:"你没理它。\n\n十分钟后，电话又响三声，挂断。再过十分钟，又三声。\n\n每次间隔精确得像钟表。第四次响起的时候，你终于发现——\n\n§铃声不是从座机里出来的，是从你身后的仓库里。§"},
+    {label:"拔掉电话线，图个清净。", danger:24, sound:"ring3",
+     result:"你拔掉电话线，把插头绕好放在一边。\n\n三秒后，座机响了。\n\n一台没有线的座机，响了。你僵在原地听它响完三声，然后它自己停了。\n\n你手抖着把线插回去，插了三次才对上接口。\n\n§插回去的时候，线是热的。§"}
+  ]},
+{ time:"01:40",
+  text:"自动门开了。一个七八岁的小男孩独自走进来，赤着脚，睡衣下摆一片深色的水渍。\n\n他径直走到收银台前，仰头看你。眼睛很黑，黑得看不见眼白。\n\n「哥哥，」他说，「阿姨让我来拿糖。§她说你会给我两根。§」\n\n他伸出手。掌心朝上，很干净，指甲缝里没有泥。\n\n守则第 3 条：给他一根棒棒糖，指指门口。\n\n§一根。§\n\n他自己说的是两根。",
+  choices:[
+    {label:"只给一根，剥开糖纸，指指门口。", danger:-5,
+     result:"你剥开一根，放进他手心，指了指门。\n\n「出去就能找到了。」\n\n他看着那根糖，很久，然后很轻地说：「……只有一根啊。」\n\n他走出去，消失在路灯照不到的地方。门口的湿脚印正在一个一个地淡掉。\n\n§但比进来的时候，多了三对。§"},
+    {label:"小孩都说了两根。给两根吧，多一根而已。", danger:22, sound:"sting",
+     note:["小孩（01:40）","他要两根。我给了两根。守则写一根。"],
+     result:"你给了他两根。\n\n他把两根糖并排举在眼前看了看，笑了一下。那个笑容很正常，正常得让人发冷。\n\n「谢谢哥哥。」他说，「§另一个我自己拿。§」\n\n他转身，走向门口的半路上停住。你看见他影子旁边——§多了一道影子，比他高，比他瘦。§"},
+    {label:"蹲下来问他：你爸爸妈妈在哪里？", danger:35, sound:"scare",
+     result:"你问出口的一瞬间，他的头歪成一个不属于人类的角度。\n\n「你想知道？」他的声音里叠进了第二个声线，「§那你来代替我，好不好？§」\n\n灯管炸响，你下意识闭眼。再睁开，孩子没了。\n\n收银台上留着一小滩水，水里泡着一颗乳牙，还是新的。"},
+    {label:"一根都不给，请他出去。", danger:28,
+     result:"「出去。」你说，「不买东西就出去。」\n\n他仰着头看你，慢慢把手收了回去。\n\n「守则说给的。」他说，声音很平，「§你不给，就是你在欠它。§」\n\n他出去了。你的手背上一阵一阵地凉，像被谁按住过。"}
+  ]},
+{ time:"02:00",
+  text:"两点整。\n\n自动门开了，一股味道涌进来——不是香水，是§湿衣服在衣柜里闷了很久的味道§，盖过了关东煮的蒸汽。\n\n红裙子的女人走到收银台前。裙摆是湿的，长发也是湿的，只有脸白得发干。\n\n「一包烟。」她说。指甲敲着台面，§哒、哒、哒§。\n\n你瞥了一眼烟柜——货是满的。她顺着你的目光看过去，笑了：\n\n「有的呀。我都看见了。」\n\n然后她忽然补了一句，声音轻得像自言自语：\n\n「你们守则第 3 条，今天下午§才改过一次。§我知道，因为是我看着它改的。」",
+  timed:12, timeoutChoice:2,
+  choices:[
+    {label:"看着她的眼睛，只说三个字：「卖完了。」", danger:-5,
+     note:["红裙女人（02:00）","她说守则第3条今天下午被改过，是她看着改的。要烟，我说卖完了。"],
+     result:"「卖完了。」\n\n你听见自己的声音在抖，但没有移开视线。\n\n她脸上的笑僵住，像一张贴歪的面具。整整十秒，她一动不动，只是看着你。\n\n然后她转身走了。裙摆扫过的地上留下一道水痕。\n\n那道水痕在门口停住，又§折返回来§，在你脚边徘徊了很久，才终于退出去。\n\n她走后你才发现：台面上有三个指印，很深，像戳在湿泥里。"},
+    {label:"她给的钱多，多一事不如少一事，卖给她。", danger:99,
+     result:"你转身去拿烟。\n\n后颈贴上一股冰凉的呼吸。\n\n「你真好。」她贴着你的耳朵说，「§上一个也这么好。§」",
+     death:"你转过身。她没有脸。\n\n不是没有五官——是那张脸上长满了你自己的脸，每一张都在笑，每一张都在用你的声音说「卖完了」。\n\n监控录像里，02:04，收银台后的你保持着递烟的姿势，再没有动过。\n\n早班六点到店，店里整整齐齐。只有那身制服里，装着的不知道是什么。"},
+    {label:"低头装作没听见，继续理货。", danger:30, sound:"sting",
+     result:"哒、哒、哒。\n\n指甲敲击声从台面移到你手边的货架上，一路跟过来。\n\n「看着我说话。」她的声音贴着你的头皮响起。\n\n你猛地抬头说「卖完了」，声音劈了叉。她盯了你很久，久到灯管开始闪，才慢慢退出去。\n\n你的脖子上留着一圈冰冷的指痕。§像有人从背后量过你的脖子有多粗。§"}
+  ]},
+{ time:"02:30",
+  text:"该补货了。你推开仓库的门，摸到灯绳。\n\n灯亮的瞬间你僵住了——\n\n仓库正中央，立着一面§一人高的穿衣镜§。老式雕花木框，镜面干净得不像这个落满灰的仓库。\n\n镜子里的你，比你慢了半拍才做出「僵住」的动作。\n\n然后它先动了：§它抬手，把镜子里的灯绳又拉了一下。§\n\n而你手里那根灯绳，纹丝没动。\n\n你记得很清楚：仓库里从来没有镜子。你今晚进来过两次，第一次进来时，那个位置堆着三箱矿泉水。",
+  choices:[
+    {label:"退出去，关上门，数到十，再打开。", danger:-5,
+     result:"你带上门，背贴着门板。\n\n一、二、三……\n\n数到七的时候，门里传来指甲挠门的声音，很轻，很有耐心，一下一下。\n\n数到十。你拉开门——仓库还是那个仓库：纸箱、灰尘、拖把。\n\n只有地面多了一小片水渍，形状像一只赤脚的脚印。\n\n§脚尖朝着门内。§"},
+    {label:"走近看看。它到底想干什么。", danger:99,
+     result:"你走到镜前。\n\n镜子里的你没有跟过来。它还站在门口的位置，隔着镜面看你，然后抬起手，§朝你勾了勾手指§。",
+     death:"镜子里的「你」笑了。\n\n你想后退，却发现身体正在变扁、变凉——\n\n你被拉进镜面，而「你」正从镜子里走出来，活动了一下脖子，替你关上了仓库的灯。\n\n第二天，「你」照常上班、吃饭、跟家里视频。\n\n只是家里人都说，你最近照镜子的时候，眼神怪怪的——§像是在看别人。§"},
+    {label:"拿块布把镜子蒙上，眼不见为净。", danger:25, sound:"scare",
+     result:"你把布甩上镜面。\n\n布下面立刻鼓起一张脸的轮廓，鼻尖顶着布面，缓缓地、缓缓地转向你。\n\n你连滚带爬退出去摔上门，数到十再开——镜子没了。\n\n但那块布，此后一整晚都没找到。\n\n§仓库里多出来一面镜子，店里就少了一块布。§"}
+  ]},
+{ time:"02:50",
+  text:"你想确认刚才那个女人到底有没有真的走。\n\n监控屏在收银台下面，老式四宫格，画面发绿。\n\n左上角：收银台。§没有人。§\n\n可你就站在收银台后面。\n\n右上角：零食货架区。一个穿制服的人站在第 4 排货架前，背对着镜头。制服和你身上这件一模一样。\n\n你把画面放大。\n\n那人也同时抬起了头——§它抬头的方向，和你的动作一致。§\n\n最后你看了一眼右下角的时间戳。\n\n不是 02:50。\n\n§是 04:57。§",
+  choices:[
+    {label:"继续看。看清楚那个穿制服的人是谁。", danger:26, sound:"sting", flag:"sawLog",
+     note:["监控（02:50）","收银台画面里没有人，虽然我就站在那儿。货架区有个穿同款制服的人形。时间戳是 04:57。"],
+     result:"你把四格画面全屏，一格格看过去。\n\n左下角：仓库。空的，但有东西在地上爬行的痕迹，一道一道，很新。\n\n右下角：店外街道。路灯下面站着一个人，正对着镜头。\n\n他把头抬起来，看着屏幕这头的你，然后§举起手，指了指收银台的方向。§\n\n你猛地把显示器扣下去。屏还亮着，从缝里透出来的光是绿的。"},
+    {label:"立刻关掉监控。不该看的，守则没写，那就是不该看。", danger:2,
+     note:["监控（02:50）","我只看了一眼就关了。收银台画面里没有人，虽然我就站在那儿。"],
+     result:"你按灭显示器。\n\n黑掉的屏幕像一面镜子，映着你自己的脸。\n\n你盯着它看了三秒——\n\n§屏幕里那个人，比你晚了半拍才眨眼。§\n\n你把电源线扯了。\n\n这是今晚最聪明的一个动作，虽然你并不知道自己躲开了什么。"},
+    {label:"用手机把画面拍下来，留个证据。", danger:16, flag:"photo",
+     note:["手机照片","我拍了监控画面。照片里时间戳是 04:57，画面里没有我。但我拍的时候，我就在那儿。"],
+     result:"你举起手机，对着屏幕拍了一张。\n\n快门声在空店里响得过分。\n\n照片存进去了。你点开看——画面是同一个画面，时间戳同一个时间戳。\n\n只是§照片里，那个穿制服的人转过身来，正对着镜头笑。§\n\n而你的手机相册显示：这张照片的拍摄时间是 §04:57。§"}
+  ]},
+{ time:"03:00",
+  text:function(){
+    if(S.obeyBroadcast){
+      return "三点整。\n\n你想起广播说的话：三点整，去冷柜区检查锁扣。\n\n你刚撑起身，玻璃门外传来敲门声。§咚。咚咚。§\n\n守则第 5 条：三点到三点半之间，无论谁敲玻璃门，都不要抬头。\n\n两条指令现在同时压在你身上。§无论怎么做，都要违抗一个。§";
+    }
+    return "三点整。\n\n§咚。咚咚。§\n\n有人在敲玻璃门。你低着头理货，用余光看见门外站着一个轮廓——很像是老周。\n\n「小同志，」门外的声音和老周一模一样，「我钥匙落店里了，开下门。」\n\n敲门声变急：咚咚咚咚咚。\n\n「开门。§我知道你在里面。§开门。开门。开门。」";
+  },
+  sound:"knock", timed:10, timeoutChoice:0,
+  choices:[
+    {label:"死死低着头，盯住手里的货，一声不出。", danger:-5,
+     result:function(){
+       let r="你数着货架上的价签，一格、两格、三格……\n\n敲门声持续了整整二十八分钟。从恳求到咒骂，再到你母亲的声音、你小学同桌的声音、你自己小时候的声音。\n\n03:30，一切戛然而止。\n\n玻璃门上留下一枚手印。§在门的外侧，但指尖朝着门内。§";
+       if(S.obeyBroadcast) r+="\n\n你终究没去冷柜。广播器在角落里很轻地说了一句：「……不听话。」";
+       return r;
+     }},
+    {label:"是老周，抬头去开门。", danger:99,
+     result:"你抬头的瞬间，门外那张「老周的脸」贴在了玻璃上。\n\n它一直在等这一下。",
+     death:"门根本没有锁。\n\n你后来才想起这一点——它不需要你开门，它只需要你§看见它§。\n\n监控里，03:01，你抬头看向门口，然后镜头雪花了三秒。\n\n画面恢复后，店里没有人。玻璃门内侧，多了一枚指尖朝外的手印。"},
+    {label:"隔门喊：我给店长打电话核实！", danger:30, sound:"sting",
+     result:"敲门声停了。\n\n三秒后，你口袋里的手机响了。来电显示：老周。\n\n你不敢接。它响了很久，最后你的语音信箱里存进一条留言——\n\n§是你自己的声音在说：「开门。我知道你在里面。」§\n\n留言的时间戳：03:00。"}
+  ]},
+{ time:"03:30",
+  text:"你还没从敲门声里缓过来，冷柜区的灯开始闪了。\n\n§滋——滋——§\n\n不是普通的接触不良。灯每闪一次，冷柜玻璃上映出的货架倒影就§多出一个站着的人形§。闪第三次时，那个人形已经站在倒影里的你身后。\n\n现实里，你的身后什么都没有。\n\n至少现在还没有。\n\n守则第 6 条：立刻关掉店内所有灯，心里数五下，再开灯。",
+  choices:[
+    {label:"拉掉总闸。全店熄灯，心里数五下，再开。", danger:-5, sound:"flicker",
+     result:"黑暗吞没整家店。你站在收银台后数：一、二、三……\n\n数到四，有冰凉的东西贴着你脸颊缓缓擦过，像一缕湿头发。\n\n五。你合上电闸。\n\n灯亮了。冷柜玻璃里只有你自己。\n\n你脸上多了一道淡淡的红痕，不疼，摸上去是冷的。"},
+    {label:"走过去拍拍冷柜，接触不良而已。", danger:35, sound:"scare", flag:"obeyBroadcast",
+     result:"你走到冷柜前，抬手拍了拍灯箱。\n\n玻璃倒影里，你身后那个人形§也抬起了手§，搭在倒影里你的肩上。\n\n你左肩瞬间沉得像压了块冰。\n\n逃回收银台之后，那阵寒意一整晚都没散，且越来越往下走——从肩，到背，到腰。"},
+    {label:"装作没看见，低头玩手机。", danger:25, sound:"sting",
+     note:["冷柜（03:30）","灯在闪。我没关灯，低头看手机。"],
+     result:"你盯着手机屏幕，假装什么都不存在。\n\n屏幕熄掉的那一瞬，黑色玻璃里的倒影——\n\n它已经在你背后，下巴搁在你头顶。\n\n你猛地拉闸熄灯数了五下。再开灯时它不在了。\n\n但你的手机相册里多了一张照片：§从天花板俯拍的、你的头顶。§\n\n拍摄时间：03:31。"}
+  ]},
+{ time:"04:00",
+  text:"门开了。老周走进来，穿着外套，带着外面的寒气，手里还提着两杯豆浆。\n\n「辛苦了，」他把豆浆放在台上，笑容和平时一样，「店长说今晚人手够，§你可以下班了§，我替你顶完。」\n\n他看了看表：「四点多了，回去睡吧。」\n\n你看向墙上的钟——04:00。\n\n再看老周。\n\n§他脚下没有影子。§\n\n而门口的路灯正亮着，光斜斜地照进来，连豆浆杯都有影子。",
+  choices:[
+    {label:"「谢谢周哥。守则写着六点，我六点走。」", danger:-5,
+     result:"老周的笑容停在脸上，像视频卡了一帧。\n\n「……行吧。」他说。这三个字的声音，是从他身体里更深的地方发出来的。\n\n他提起豆浆走出门。\n\n留在台上的那杯，你后来倒掉了——\n\n杯子里有东西，你倒的时候听见了很轻的一声，像牙齿磕在杯壁上。"},
+    {label:"太好了。交接班，回家睡觉。", danger:99,
+     result:"你脱下制服，绕出收银台。\n\n「老周」站在门口替你扶着门，笑容裂到了耳根。\n\n你跨出门槛的那一刻回头看了一眼——",
+     death:"店里站着的「老周」正在融化，像一支烧到底的蜡烛，一层一层往下淌。\n\n而墙上真正的挂钟，指向 04:01。\n\n你想起来守则第七条的时候，人已经站在街心。\n\n路灯一盏一盏地灭过来，灭到你脚下那一盏。\n\n早班六点到店，店里一切如常。\n\n只是排班表上，你的名字被人用指甲划掉了。"},
+    {label:"质问他：你到底是谁？站在那儿别动。", danger:30, sound:"scare",
+     result:"「老周」的头缓缓歪下去，歪到肩膀的高度。\n\n「§我是六点之前的所有东西。§」\n\n你退回收银台，死死抓住台沿。\n\n它看了你一分钟，提着一杯豆浆走了。\n\n另一杯留在台上。\n\n你后来发现手背上多了五个青紫的指印——§你不记得它碰过你。§"}
+  ]},
+{ time:"04:30",
+  text:"最难熬的一段时间。什么都没有发生。\n\n没有客人，没有电话，没有敲门声。安静得像整条街被泡进了水里。\n\n你注意到收银台的抽屉没有关严，露出一角发黄的纸——不是守则，是§另一个本子§。\n\n与此同时，头顶的灯管开始发出极轻的、类似耳语的电流声。\n\n听久了，那声音像在念你的名字。",
+  choices:[
+    {label:"抽出那个本子，翻开看。", flag:"diary", danger:4, sound:"sting",
+     note:["上一任的日记","他写：它怕的不是守则。守则是它写的。它怕的是有人把七条全部做对——那样天就亮了，它就得再等下一个。"],
+     result:"是上一任夜班的日记。前面大半都是流水账：进货、找零、隔壁烧烤摊的猫。\n\n最后一页只有一行字，笔画深到划破了纸：\n\n§「它怕的不是守则。守则是它写的。它怕的是有人把七条全部做对——那样天就亮了，它就得再等下一个。」§\n\n你翻到封面，看见他的名字被水泡糊了，只剩下一个姓。\n\n你把这个姓念出声，店里的灯§同时闪了一下。§\n\n就在这时，收银台上那张守则自己滑了下来。你捡起来——\n\n§第 3 条的字迹，正在慢慢变。§",
+     after:function(){ S.tainted=true; }},
+    {label:"不看不听。守则没写的，别好奇。", danger:-10,
+     result:"你把抽屉推严，坐得笔直，眼睛盯着大门。\n\n电流声在你耳边念了一整晚的名字。\n\n你没有应过一声。\n\n这是你今晚做得最对的事情之一。\n\n只是你不知道，抽屉里那个本子的最后一页，写的正是「不要打开这个本子」。"},
+    {label:"冲着灯管喊：别念了，烦不烦！", danger:30, sound:"sting",
+     result:"电流声停了。\n\n然后整家店所有的玻璃——大门、冷柜、监控屏——同时响起密密麻麻的轻笑。\n\n§它们知道你能听见。§\n\n后半夜，那声音再没停过。你的名字被念了大概几千遍，最后你自己都开始怀疑，那到底是不是你的名字。"}
+  ]},
+{ time:"04:50",
+  text:"手机亮了。来电显示：§妈妈§。\n\n你接了。听筒里是妈妈的声音，很急，带着哭腔：\n\n「你在哪？你爸出事了，在医院抢救，你快回来——你快点啊！」\n\n背景里有心电监护的滴滴声，有护士喊床号，有推车轮子碾过地面的声音。\n\n一切都太真了。\n\n「妈求你了。」她哭起来，「你回来啊。」\n\n守则第 7 条：六点前，无论谁告诉你什么，都不要离开收银台。\n\n……可那是我妈。",
+  timed:14, timeoutChoice:1,
+  choices:[
+    {label:"挂断。六点之前，谁的话都不算话。", danger:-5,
+     result:"你挂断了。\n\n手指在抖，眼睛烫得厉害。你在收银台后面站了很久，才慢慢打开通话记录。\n\n最新一条：§时长 0 秒。号码那一栏，空白。§\n\n通话记录里根本没有这个号码。\n\n但你的通话记录列表，往上翻，有 §三十七条§ 一模一样的记录，全是 04:50，全是 0 秒。\n\n最早的一条，是十个月前。"},
+    {label:"答应她，脱下制服，冲出去。", danger:99,
+     result:"「我马上回来！」\n\n你把制服往台上一扔。\n\n电话那头，妈妈的哭声忽然停了。停了整整两秒。\n\n然后她用一种很轻、很稳的声音说：",
+     death:"「好孩子。§我就知道你舍不得我。§」\n\n你冲出玻璃门。街上的雾浓得看不见三米外。\n\n你跑过三个路口，才意识到自己没有听见任何车声——一条街，一辆车都没有。\n\n你摸口袋，手机不在。\n\n回头看，那家便利店的灯，在你身后 §从远处跟了上来。§\n\n它比你走得快。"},
+    {label:"一边哭一边跟她说：妈，我六点就回去，守则不让走。", danger:25, sound:"sting",
+     result:"你哽咽着解释：「妈，六点，六点我就回去，真的，守则说不能走……」\n\n电话那头安静了几秒。\n\n然后说话的变成了另一个人，声音很平，像在念文件：\n\n「§守则第 7 条。你背得真熟。§」\n\n电话挂了。\n\n你的手机屏幕上，来电显示还是「妈妈」，但号码一栏是：§0。§"},
+    {label:"先别急，先查一下通话记录。", danger:2,
+     result:"你没挂断，先把手机从耳边拿下来，点开通话记录。\n\n最新一条：§时长 0 秒，号码空白。§\n\n而那头的哭声还在继续，还在喊你的名字。\n\n你听着一个「不存在」的来电哭了整整一分钟，然后把它挂断。\n\n手心里全是汗。你是今晚第一个先看证据、再动感情的人。"}
+  ]},
+{ time:"05:00",
+  text:function(){
+    let t="她又来了。\n\n红裙子的女人，这次§没有走门§——你眨了一次眼，她就站在收银台前了，湿发贴着惨白的脸。\n\n「一包烟。」\n\n她的声音像泡了水。\n\n然后她抬起手，手里捏着一张纸。\n\n和你台面内侧那张守则，§一模一样。§\n\n「第八条。」她用指甲点着纸的末尾，「你没看过吧？\n\n§「六点前自行离店。不要等早班——他们会为难你。」§」\n\n她俯下身，鼻尖几乎碰到你的鼻尖：\n\n「你看，你守到现在，守的全是它让你守的。§它写的每一条，都是让你别动。§你不动，它才好下手。」";
+    if(S.marked) t+="\n\n她忽然笑了：「啊——§你已经读过了。§」";
+    return t;
+  },
+  timed:11, timeoutChoice:2,
+  choices:[
+    {label:"只说三个字：「卖完了。」", danger:-5,
+     result:"「卖完了。」\n\n你直视着她那双没有瞳孔的眼睛，一个字都没多说。\n\n她发出一声很长、很像漏气的嘶声，店里的灯全暗了一瞬。\n\n再亮起来时她不在了。\n\n收银台上留着一枚湿漉漉的硬币。§硬币上的年份，是明年。§\n\n而那枚硬币的边缘，是磨圆的——像是被谁在手里捏了很多年。",
+     sound:"flicker"},
+    {label:"她说得对。守则让我别动，就是为了让我好下手。拿烟，走人。", danger:99,
+     result:"你的手伸向烟柜。\n\n她在你身后轻轻地笑：「对。就是这样。§怀疑得真好。§」",
+     death:"你递出烟的瞬间，指尖穿过了她的手——\n\n也穿过了收银台、地板、这条街。\n\n你在往下沉。整家店在你头顶越来越远，像水面上的一盏灯。\n\n最后听见的，是自动门开合的欢迎音：\n\n「欢迎光临。」\n「欢迎，光临。」\n\n——而那声音，是你的。"},
+    {label:"反问她：那你为什么不自己进来拿？", danger:22, sound:"sting",
+     result:"你把这句话问出去。\n\n她愣住了。真的愣住了，整个人像被按了暂停。\n\n然后她后退了一步——§一步，退到自动门外面。§\n\n「……你问得不错。」她说，「§因为它不许我进。§它只许我在门口，等人自己走出去。」\n\n她走了。你才发现门口的欢迎音一直在响，响了整晚，你从没注意过。"},
+    {label:"照她说的，收拾东西，六点前离开。", danger:99,
+     result:"你开始收东西。钥匙、钱包、那本日记。\n\n她站在门口看着你，裙摆一动不动。\n\n你走到门口时，她往旁边让了半步，很礼貌。",
+     death:"你跨出门槛。\n\n脚踩到地面的那一瞬，你听见一声很轻的、松了口气的声音。\n\n「§终于。§」\n\n回头的时候，店里站着一个人，穿着你的制服，正在把收银台擦干净。\n\n它抬起头，对你笑了一下。\n\n那张脸是你的。\n\n你想喊，但街上没有一个人。路灯还亮着。\n\n从这一夜开始，这条街上多了一个在凌晨游荡的人，他会走到每家还亮着灯的店门口，很有礼貌地问：\n\n§「请问，你们还招夜班吗？」§"}
+  ]},
+{ time:"05:30",
+  text:"最后半小时。\n\n毫无征兆地，§全店的灯同时熄灭§。应急灯没亮，监控屏没亮，连冰柜的指示灯都灭了。\n\n彻底的黑暗里，你听见赤脚踩在瓷砖上的声音。\n\n§啪嗒。啪嗒。§\n\n从仓库的方向，不紧不慢，朝收银台走来。\n\n它经过零食货架时停了一下。你听见货架上的东西被一件一件拨到地上。\n\n守则里没有写这一条。\n\n§七条守则，一条都没有提过它。§",
+  timed:12, timeoutChoice:0,
+  choices:[
+    {label:"闭上眼睛，缩在收银台后，一动不动，不出声。", danger:-5,
+     result:"啪嗒。啪嗒。\n\n脚步声停在收银台前。\n\n你闭着眼，感觉到一张冰冷的脸凑近你的脸，近到睫毛几乎相触。它在听你的呼吸。\n\n你数着自己的心跳：一下、两下……数到一百多的时候——\n\n§窗外传来环卫车的音乐声，很轻，像从很远的地方飘过来。§\n\n脚步声退了。灯，一盏一盏地亮回来。\n\n你睁开眼。收银台上落着一层薄薄的灰，灰上有两个脚印。\n\n§脚尖朝着仓库。§"},
+    {label:"摸黑冲向后门跑出去。", danger:99,
+     result:"你撞翻两排货架，摸到后门把手，用力拧开——",
+     death:"后门外不是后巷。\n\n是这家店的仓库。\n\n你从后门跑进仓库，仓库另一扇门通向店里；店里的后门，又通向仓库。\n\n你跑了很久，很久，久到膝盖发软。\n\n然后你明白了一件事：\n\n05:31，你从来就没有离开过收银台前十米。\n\n黑暗里那个东西不用再找你了。\n§你自己跑进了它的怀里。§"},
+    {label:"打开手机手电筒照过去。看清了才不怕。", danger:35, sound:"scare",
+     result:"光柱扫过去的一瞬，你看清了它——\n\n然后你宁愿没看清。\n\n它没有躲光。它§顺着光柱爬了过来§，像沿着一条发亮的绳子。\n\n你摔了手机，砸了灯，缩回台后闭眼装死。它在你头顶盘旋了很久才离开。\n\n你的头发白了一小撮。\n\n手机屏碎了，但还亮着——相册里最新的一张，是它贴着镜头的正面特写，拍摄时间 §05:31。§"}
+  ]},
+{ time:"05:55",
+  text:"天边有一点点灰。\n\n自动门开了——不是被推开，是自己滑开的。\n\n门外站着一个人，逆着光，看不清脸。穿着和你一样的制服。\n\n「下班了。」它说，声音和你每天早上照镜子时听见的§一模一样§。\n\n「走吧。我替你守着。」\n\n墙上的钟：§05:55。§\n\n还剩四分钟。\n\n守则第 7 条：早班六点整到店。在那之前，无论谁告诉你「下班了」，都不要离开收银台。",
+  timed:15, timeoutChoice:1,
+  choices:[
+    {label:"站着不动，盯着钟，一秒一秒数到六点。", danger:-5,
+     result:"你不动。\n\n它也不动。就站在门口，逆着光，很有耐心地看着你。\n\n05:56。05:57。05:58。\n\n它忽然开口：「你不累吗？」\n\n你说：「累。」\n\n「那为什么不动？」\n\n你盯着钟：「§因为我一动，你就进来了。§」\n\n05:59。\n\n它笑了一下。那个笑很轻，像终于认输。「……下一个吧。」\n\n06:00。\n\n门外传来真实的、带着早餐铺油烟的风。老周的脚步声很重，是真的重。"},
+    {label:"走吧。太累了，我认了。", danger:99,
+     result:"你迈开腿。\n\n它侧身让开，很礼貌，像酒店门口的服务生。\n\n「辛苦你了。」它说。",
+     death:"你走出去第四步，忽然听不见自己的脚步声了。\n\n低头看：地上没有你的影子。\n\n回头，玻璃门里站着一个人，正在把收银台擦干净，动作很熟练——§熟练得像做了十年。§\n\n它抬起头，隔着玻璃对你笑。\n\n那张脸是你的。\n\n从这一夜起，这条街上多了一个在凌晨游荡的人。\n\n他会在每家还亮着灯的店门口站很久，很有礼貌地问：\n\n§「请问，你们还招夜班吗？」§"},
+    {label:"问它：那你叫什么名字？", danger:30, sound:"sting",
+     result:"「名字？」它想了想，「你们给我起过很多个。」\n\n「§第十三条守则。§」\n\n「§没写的那一条。§」\n\n它说完就不说话了。你们隔着玻璃门，一起等那四分钟走完。\n\n它没有靠近。你也没有动。\n\n06:00，天亮的那一刻，它像水汽一样散在晨光里。\n\n你听见它最后说了一句：「§明天见。§」"}
+  ]}
+];
+
+/* ---------- 结局 ---------- */
+function computeEnding(){
+  if(S.danger>=100){
+    return {dead:true,title:"它记住你了",
+      text:"05:59。\n\n你撑到了最后一分钟，可是你今晚犯的错误太多了。守则的每一条都是一道锁，你亲手打开了太多道。\n\n挂钟的分针跳向六点的那一刻，没有晨光照进来。\n\n自动门开了，进来的不是早班。\n\n「你违规了太多次，」很多个声音一起说，「按规矩——§你留下顶班。永远。§」\n\n第二天，店里贴出了新的招聘启事：\n招夜班店员一名。上一任留下了七条守则。\n\n第八条是新的，字迹是你的：\n「无论谁问你今晚发生了什么，都说一切正常。」"};
+  }
+  if(S.diary && S.mistakes===0 && !S.marked){
+    return {dead:false,title:"天亮了 · 真结局",
+      text:"06:00，老周推门进来，带着真实的晨光和真实的寒气。他的脚下有影子。\n\n你掏出那个日记本，放在他面前：「七条，我一条都没错。」\n\n老周翻本子的手停了。很久，他叹了口气，眼眶红了。\n\n「三年了。你是第一个全须全尾走出这扇门的人。」\n\n他把守则从收银台里撕下来，就着早餐铺的炉子烧了。火苗舔到纸上时，那张纸发出一声很短、很像人的叫喊。\n\n「它写的规矩，困的是它自己。有人把七条全部走对，契约就作废——这是我儿子留在本子里最后一句话的意思。他没能做到。」\n\n他顿了顿，声音很低：\n\n「记住一件事：§守则里没有第八条。§今晚它让你看过的那条，是它临时写的。你读到了，它就在你身上记了一笔。」\n\n你没说话。你想起自己确实读过，或者差点读过。\n\n你走出店门。清晨六点的风是暖的。\n\n身后，那家便利店的灯招牌闪了最后一下，§再也没有在夜里亮过。§"};
+  }
+  if(S.marked){
+    return {dead:false,title:"天亮了 · 你被记了名",
+      text:"06:00，老周推门进来。他的影子很正常，脚步很重。\n\n他看了你一眼，脸色变了：\n\n「你读了第八条？」\n\n「……我读了。」\n\n他没说话，只是从收银台里把那张守则抽出来，对着光看。\n\n末尾那行红字正在慢慢地淡下去，像被纸吸回去的墨。\n\n「它写第八条，是给它自己开一条口子。§你读了，它就当你答应了。§」\n\n他把纸折起来，塞进自己口袋：「我拿回去处理。你回去睡，别照镜子，别数自己的心跳。」\n\n你走出门。太阳很好，街上开始有人了。\n\n走到第三条路口，你下意识摸了摸自己的脉搏——\n\n§一下。§\n\n§然后很久，才有第二下。§\n\n你站在那儿，数了整整一分钟。\n\n一分钟里，只跳了 §三十一次。§"};
+  }
+  if(S.mistakes===0){
+    return {dead:false,title:"天亮了 · 完美夜班",
+      text:"06:00，老周准时推门进来，脚下踩着结结实实的影子。\n\n他扫了一眼完好无损的你、完好无损的店，愣住了：「一条都没错？」\n\n你点头。他沉默半晌，从口袋里摸出一个红包拍在台上。\n\n「拿着。还有——」他压低声音，「你今晚记的那些东西，别留着。烧了。」\n\n「为什么？」\n\n「§因为写得越全的东西，越容易被它照着改。§」\n\n他把红包按进你手心：「下次……算了。没有下次了。你别再排夜班。」\n\n你走出门。太阳正从街尽头升起来。\n\n你活下来了，干干净净。只是隐约觉得，自己错过了某个更重要的答案——\n\n那个答案在抽屉里，你选择了不看。"};
+  }
+  return {dead:false,title:"天亮了",
+    text:"06:00，早班准时到店。阳光斜斜地切进玻璃门，把昨夜的一切切成两半。\n\n你活下来了。但镜子里你的脸色、肩上的寒意、相册里那张俯拍的照片，都在提醒你：你今晚离界线有多近。\n\n老周看着你，欲言又止，最后只说了一句：\n\n「回去睡吧。§睡之前，把今晚犯的错在心里过一遍。§它会挑你错得最多的那一条，再来找你一次——在梦里。」\n\n你走出店门，阳光落在身上。\n\n有一小块地方，始终是凉的。\n\n回家路上你想起一件事：今晚有那么多人和你说过话，可你从没问过他们任何人——\n\n§你们说的，是真的吗？§"};
+}
+
+/* ---------- 流程 ---------- */
+function showEvent(i){
+  S.idx=i;
+  const ev=EVENTS[i];
+  clockEl.textContent=ev.time;
+  sceneTime.textContent="—— "+ev.time+" ——";
+  S.locked=false;
+  if(ev.sound==="ring3") setTimeout(()=>ringTone(3),600);
+  if(ev.sound==="knock") setTimeout(()=>knockTone(4),600);
+  if(ev.sound==="flicker") doFlicker(4);
+  // 每页都埋一次"身后有人"，读完之前不知道它在哪一秒出现
+  if(Math.random()<0.55){
+    setTimeout(()=>{
+      if(S.typing && scareEl.style.display!=="flex" && !blackout.classList.contains("on")) behindYou();
+    }, 700+Math.random()*2200);
+  }
+  // 远处脚步，随机两三声，越到后半夜越近
+  if(S.audio && !S.muted && i>=4){
+    setTimeout(()=>{ stepNear(0, 0.4); }, 400+Math.random()*800);
+    setTimeout(()=>{ stepNear(i>=9?1:0, 0.34); }, 1400+Math.random()*900);
+  }
+  const txt=(typeof ev.text==="function")?ev.text():ev.text;
+  typeText(txt, ()=>renderChoices(ev));
+}
+/* 每一次选对也只是被放过一会儿——按事件安排好的惊吓节拍 */
+function scareBeat(ev,idx){
+  const k=ev.time+"#"+idx;
+  const beats={
+    "00:00#0":()=>setTimeout(()=>{ subliminal(true); whisper(); stepNear(0,0.4); },1900),
+    "00:20#2":()=>setTimeout(()=>{ jumpscare(null,1700); },2200),
+    "01:00#0":()=>setTimeout(()=>{ subliminal(true); whisper(); breath(0.4); },1400),
+    "01:00#1":()=>setTimeout(()=>{ jumpscare(null,1900); },2400),
+    "01:40#0":()=>setTimeout(()=>{ subliminal(true); breath(0.4); },1700),
+    "02:00#0":()=>setTimeout(()=>{ loom(3200); },2200),
+    "02:30#0":()=>setTimeout(()=>{ subliminal(true); whisper(); stepNear(2,0.9); },1800),
+    "03:00#0":()=>setTimeout(()=>{ whisper(); knocksFar(); stepNear(1,0.4); },2400),
+    "03:30#0":()=>setTimeout(()=>{
+      blackout.classList.add("on"); whisper(); stepNear(1,0.45);
+      setTimeout(()=>{ blackout.classList.remove("on"); jumpscare(null,2000); },1500);
+    },2200),
+    "04:00#0":()=>setTimeout(()=>{ clockGlitch(); subliminal(true); },2400),
+    "04:30#0":()=>setTimeout(()=>{ loom(3400); },2800),
+    "04:50#0":()=>setTimeout(()=>{ subliminal(true); stepNear(2,0.85); },2200),
+    "05:00#0":()=>setTimeout(()=>{ loom(3200); },2200),
+    "05:30#0":()=>setTimeout(()=>{ loom(4000); breath(0.5); },1700),
+    "05:55#0":()=>setTimeout(()=>{ subliminal(true); whisper(); subDrop(); },2400)
+  };
+  if(beats[k]) beats[k]();
+}
+/* 纸上自己渗出来的字：不解释、不回应，一会儿就淡回去 */
+const SCRAWLS=["别回头","你被记了名","第三个人不在名单上","它还站在冷柜后面","别念第八条","你在偷看它"];
+function bloodScrawl(){
+  const el=$("scrawl");
+  el.textContent=SCRAWLS[Math.floor(Math.random()*SCRAWLS.length)];
+  el.style.left=(14+Math.random()*46)+"vw";
+  el.style.top=(20+Math.random()*52)+"vh";
+  el.style.transform="rotate("+(-10+Math.random()*20).toFixed(1)+"deg)";
+  el.style.opacity=".9";
+  whisper();
+  setTimeout(()=>{ el.style.opacity="0"; },1400+Math.random()*1100);
+}
+/* 暗处的眼睛：在光斑外缘亮一下，再慢慢消失 */
+function peekEyes(){
+  const e=$("eyes");
+  const side=Math.random()<.5?"left":"right";
+  e.style.left=side==="left"?(4+Math.random()*12)+"vw":(62+Math.random()*22)+"vw";
+  e.style.top=(38+Math.random()*40)+"vh";
+  e.style.opacity="1";
+  whisper();
+  setTimeout(()=>{ e.style.opacity="0"; },1600+Math.random()*900);
+}
+/* 很远的地方有人敲门，两声，然后就没了 */
+function knocksFar(){
+  if(!S.audio||S.muted) return;
+  const {ctx,master}=S.audio,t=ctx.currentTime;
+  [0,0.9].forEach(d=>{
+    const o=ctx.createOscillator(),g=ctx.createGain(),lp=ctx.createBiquadFilter();
+    lp.type="lowpass";lp.frequency.value=260;
+    o.type="sine";o.frequency.setValueAtTime(72,t+d);
+    o.frequency.exponentialRampToValueAtTime(40,t+d+0.16);
+    g.gain.setValueAtTime(0.0001,t+d);g.gain.exponentialRampToValueAtTime(0.35,t+d+0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001,t+d+0.3);
+    o.connect(lp);lp.connect(g);g.connect(master);o.start(t+d);o.stop(t+d+0.35);
+  });
+}
+
+function renderChoices(ev){
+  choicesEl.innerHTML="";
+  ev.choices.forEach((c,idx)=>{
+    if(c.hide) return;
+    const b=document.createElement("button");
+    b.className="choice";
+    b.innerHTML='<span class="key">'+(idx+1)+'.</span><span>'+c.label+'</span>';
+    b.onclick=()=>pick(ev,idx);
+    choicesEl.appendChild(b);
+  });
+  if(ev.timed){
+    startTimer(ev.timed, ()=>{ if(!S.locked) pick(ev, ev.timeoutChoice, true); });
+  }
+}
+function pick(ev,idx,timedOut){
+  if(S.locked||S.typing) return;
+  S.locked=true; stopTimer();
+  const c=ev.choices[idx];
+  if(c.action==="rules"){ openRules(); }
+  if(c.danger){ setDanger(S.danger+c.danger); }
+  if(c.danger>0){ S.mistakes++; S.perfect=false; violationBeat(c.danger,idx+1); }
+  if(c.death){ bloodBurst(10); drawTopBand(24); }
+  if(c.flag){
+    if(c.flag==="diary") S.diary=true;
+    else if(c.flag==="obeyBroadcast") S.obeyBroadcast=true;
+    else if(c.flag==="sawLog") S.sawLog=true;
+  }
+  if(c.note) noteAdd(c.note[0], c.note[1]);
+  if(c.sound==="sting") sting();
+  if(c.sound==="scare"){ jumpscare(); }
+  if(c.sound==="flicker") doFlicker(4);
+  if(c.danger<0) chime();
+  if(ev.time==="05:30"&&idx===0){ setTimeout(()=>{subliminal(true);whisper();},2200); }
+  if(ev.time==="02:00"&&idx===0){ setTimeout(()=>subliminal(false),3000); }
+  choicesEl.innerHTML="";
+  const res=(typeof c.result==="function")?c.result():c.result;
+  if(c.after) c.after();
+  if(timedOut){ violationBeat(18); }
+  let resultText=(timedOut?"§你犹豫得太久了。§\n\n":"")+res;
+  if(c.danger>0&&!c.death&&!timedOut){ resultText+="\n\n§（你低头时看见自己手背上有三道新的抓痕。你没有抓自己。）§"; }
+  if(c.death){
+    typeText(resultText, ()=>{
+      continueBtn.style.display="inline-block";
+      continueBtn.textContent="…… ▸";
+      continueBtn.onclick=()=>{ paperTear(); deathRitual(()=>showDeath(c.death)); };
+    });
+    return;
+  }
+  if(S.danger>=100){
+    typeText(resultText+"\n\n你的心脏跳得像要撞碎肋骨。眼前的货架开始扭曲，守则上的字迹一条条浮在空中……", ()=>{
+      continueBtn.style.display="inline-block";
+      continueBtn.textContent="…… ▸";
+      continueBtn.onclick=()=>{ const e=computeEnding(); blackoutScare(()=>showEnd(e)); };
+    });
+    return;
+  }
+  typeText(resultText, ()=>{
+    scareBeat(ev,idx);
+    continueBtn.style.display="inline-block";
+    continueBtn.textContent=(S.idx>=EVENTS.length-1)?"迎接六点 ▸":"继续 ▸";
+    continueBtn.onclick=()=>{
+      paperTear();
+      continueBtn.style.display="none";
+      blackout.classList.add("on");           // 灯被掐了一下，黑一瞬再亮
+      setTimeout(()=>{ whisper(); stepNear(1,0.3); },250);
+      setTimeout(()=>{
+        blackout.classList.remove("on");
+        if(S.idx>=EVENTS.length-1){ showEnd(computeEnding()); }
+        else showEvent(S.idx+1);
+      },560);
+    };
+  });
+}
+function showDeath(text){
+  showEnd({dead:true,title:"你没能等到六点",text:text});
+}
+function showEnd(e){
+  gameView.style.display="none";
+  $("torn").style.display="";
+  endView.style.display="block";
+  endView.className="panel "+(e.dead?"dead":"alive");
+  $("endTitle").textContent=e.title;
+  $("endText").textContent=e.text.replace(/§/g,"");
+  const total=EVENTS.length;
+  $("endStats").innerHTML=
+    "存活时间："+(e.dead?clockEl.textContent:"06:00")+
+    " ｜ 违规次数："+S.mistakes+
+    " ｜ 最终心跳值："+S.danger+
+    (S.diary?" ｜ 持有物：上一任的日记":"");
+  clockEl.textContent=e.dead?clockEl.textContent:"06:00";
+  if(!e.dead){ setDanger(0); chime(); stopBlood(true); }
+  else { stage.classList.add("dread"); sting(); bloodBurst(6); drawTopBand(30); }
+}
+function resetGame(){
+  S.idx=0;S.mistakes=0;S.diary=false;S.perfect=true;S.locked=false;
+  S.marked=false;S.tainted=false;S.obeyBroadcast=false;S.sawLog=false;
+  S.notes=[]; $("notesCount").textContent="0";
+  setDanger(0);
+  var bf=$("bgface"); if(bf) bf.style.opacity="";
+  stopBlood(false); startBlood();
+  endView.style.display="none";
+  gameView.style.display="flex";
+  showEvent(0);
+}
+
+/* ---------- 守则 ---------- */
+$("rulesBtn").onclick=openRules;
+$("rulesClose").onclick=()=>{ rulesMask.style.display="none"; };
+
+/* ---------- 键盘 ---------- */
+document.addEventListener("keydown",e=>{
+  if(notesMask.style.display==="flex"){ if(e.key==="Escape"||e.key==="Enter") notesMask.style.display="none"; return; }
+  if(rulesMask.style.display==="flex"){ if(e.key==="Escape"||e.key==="Enter") rulesMask.style.display="none"; return; }
+  if(gameView.style.display==="none") return;
+  const n=parseInt(e.key);
+  if(n>=1&&n<=9){
+    const btns=choicesEl.querySelectorAll(".choice");
+    if(btns[n-1]) btns[n-1].click();
+  }
+  if((e.key==="Enter"||e.key===" ")&&continueBtn.style.display!=="none"){ e.preventDefault(); continueBtn.click(); }
+});
+
+/* ---------- 声音开关 ---------- */
+$("muteBtn").onclick=()=>{
+  S.muted=!S.muted;
+  $("muteBtn").textContent=S.muted?"声音:关":"声音:开";
+  if(S.audio) S.audio.master.gain.value=S.muted?0:0.55;
+};
+
+/* ---------- 启动 ---------- */
+$("startBtn").onclick=()=>{
+  S.started=true;
+  initAudio();
+  if(S.audio&&S.audio.ctx.state==="suspended") S.audio.ctx.resume();
+  titleView.style.display="none";
+  hud.style.visibility="visible";
+  $("torn").style.display="none";
+  gameView.style.display="flex";
+  // 开场先黑住一秒：只有呼吸，和一声很远的脚步
+  const bl=$("blink");
+  bl.style.opacity="1";
+  breath(0.34);
+  setTimeout(()=>{ stepNear(0,0.4); },420);
+  setTimeout(()=>{ bl.style.opacity="0"; whisper(); },1050);
+  setTimeout(()=>{ doFlicker(3); },1300);
+  setTimeout(()=>{ showEvent(0); ambientLoop(); startBlood(); },1420);
+};
+$("retryBtn").onclick=resetGame;
+
+/* 待机时随机轻微闪烁，营造灯管老化感 */
+setInterval(()=>{
+  if(S.started&&Math.random()<0.3&&scareEl.style.display!=="flex"){
+    flicker.style.opacity=0.35;
+    setTimeout(()=>flicker.style.opacity=0,60);
+  }
+},4000);
+</script>
+</body>
+</html>
