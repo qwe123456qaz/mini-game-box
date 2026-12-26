@@ -328,13 +328,24 @@
   }
   function loadGameHtmlRace(rel) {
     var primary = new URL(rel, BASE_URL).href;
-    var sources = [
-      { url: primary, same: true },
-      { url: CDN_ROOT + rel, same: false },
-      { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false },
-      { url: 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + rel, same: false }
-    ];
-    var delays = [150, 500, 900];
+    var sources, delays;
+    if (useIdbAssets) {
+      // 微信等无 SW 环境：GitHub 主线在国内极慢，HTML 直接从三条 jsDelivr 镜像错峰抢速
+      sources = [
+        { url: MIRROR_HOSTS[1] + rel, same: false },
+        { url: MIRROR_HOSTS[0] + rel, same: false },
+        { url: MIRROR_HOSTS[2] + rel, same: false }
+      ];
+      delays = [150, 450];
+    } else {
+      sources = [
+        { url: primary, same: true },
+        { url: MIRROR_HOSTS[0] + rel, same: false },
+        { url: MIRROR_HOSTS[1] + rel, same: false },
+        { url: MIRROR_HOSTS[2] + rel, same: false }
+      ];
+      delays = [150, 500, 900];
+    }
     return new Promise(function (resolve) {
       var done = false, launched = {}, timers = [], ctrls = [], gotBySource = [], failed = 0;
       function finish(result) {
@@ -364,7 +375,7 @@
           }
         }, ctrl).then(function (html) {
           if (done) return;
-          finish({ html: html, source: idx === 0 ? 'github' : 'mirror' + idx });
+          finish({ html: html, source: (idx === 0 && !useIdbAssets) ? 'github' : 'mirror' + idx });
         }).catch(function () {
           if (done) return;
           failed++;
@@ -495,16 +506,17 @@
         });
       });
     }
-    // 单个资源同样多线路赛跑：GitHub 主线慢/失败时自动并行 gcore、testingcf、cdn 镜像，按实际字节取进展最快的一条，谁先下完用谁
+    // 单个资源：无 SW 的微信环境直接从三条 jsDelivr 镜像分流下载（不走慢速 GitHub 主线），某条过慢再并行下一条抢速度；
+    // 有 SW 的浏览器仍先走同源主线（缓存命中很快），未命中再并行镜像；raw 只在 jsDelivr 全部失败时兜底
     function fetchAssetRace(entry, attempt) {
       var primary = new URL(entry.rel, baseDir).href;
       var relPath = 'games/' + game.slug + '/' + entry.rel;
       var start = (entry.mi || 0) % MIRROR_HOSTS.length;
-      var sources = [{ url: primary, same: true }];
+      var sources = [];
+      if (!useIdbAssets) sources.push({ url: primary, same: true });
       for (var hi = 0; hi < MIRROR_HOSTS.length; hi++) sources.push({ url: MIRROR_HOSTS[(start + hi) % MIRROR_HOSTS.length] + relPath, same: false });
       sources.push({ url: MIRROR_FALLBACK + relPath, same: false });
-      // 同源主线优先（命中 SW/浏览器缓存时最快）；350ms 未完成立刻并行当前资源分配到的高速镜像；若该镜像 0.6s 后仍未下完，再并行第二条镜像抢速度，谁先下完用谁
-      var delays = [350, 950, 1600];
+      var delays = useIdbAssets ? [1800, 3200] : [350, 1800, 3200];
       return new Promise(function (resolve) {
         var settled = false, launched = {}, failed = 0, gotBy = [];
         var ctrls = [], timers = [];
@@ -564,7 +576,7 @@
           });
         }
         launch(0);
-        // 多镜像同时对同一资源抢速度（主线路 0.35s 未完成开第一条镜像，之后按梯度开启其余镜像）；raw 只在前三条线路都失败时兜底
+        // 先只下分到的主镜像；1.8s 还没完成再并行第二条镜像，3.2s 还没完成再并行第三条；raw 只在全部 jsDelivr 失败时兜底
         for (var di = 1; di <= delays.length && di < sources.length - 1; di++) {
           (function (idx) {
             timers.push(setTimeout(function () { launch(idx); }, delays[idx - 1]));
