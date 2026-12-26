@@ -20,13 +20,13 @@
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
   var CDN_REF = 'site-v40b';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
-  // 资源镜像池：多个域名分流并发下载；每个资源从不同镜像起步，失败时按顺序切换
+  // 资源镜像池：三个 jsDelivr 线路分流并发下载；每个资源从不同镜像起步，失败时再顺延切换；raw 只做最后兜底
   var MIRROR_HOSTS = [
     CDN_ROOT,
     'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
-    'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/',
-    'https://raw.githubusercontent.com/qwe123456qaz/mini-game-box/' + CDN_REF + '/'
+    'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/'
   ];
+  var MIRROR_FALLBACK = 'https://raw.githubusercontent.com/qwe123456qaz/mini-game-box/' + CDN_REF + '/';
 
   var $frame = document.getElementById('frame');
   var $title = document.getElementById('p-title');
@@ -502,6 +502,7 @@
       var start = (entry.mi || 0) % MIRROR_HOSTS.length;
       var sources = [{ url: primary, same: true }];
       for (var hi = 0; hi < MIRROR_HOSTS.length; hi++) sources.push({ url: MIRROR_HOSTS[(start + hi) % MIRROR_HOSTS.length] + relPath, same: false });
+      sources.push({ url: MIRROR_FALLBACK + relPath, same: false });
       // 同源主线优先（命中 SW/浏览器缓存时最快）；350ms 未完成立刻并行当前资源分配到的高速镜像；失败/超时再顺延到下一个镜像
       var delays = [350];
       return new Promise(function (resolve) {
