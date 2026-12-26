@@ -482,12 +482,15 @@
         });
       });
     }
-    // 单个资源同样多线路赛跑：GitHub 主线慢或失败时自动并行走 gcore 镜像，按实际字节取进展最快的一条，谁先下完用谁
+    // 单个资源同样多线路赛跑：GitHub 主线慢/失败时自动并行 gcore、testingcf、cdn 镜像，按实际字节取进展最快的一条，谁先下完用谁
     function fetchAssetRace(entry, attempt) {
       var primary = new URL(entry.rel, baseDir).href;
+      var relPath = 'games/' + game.slug + '/' + entry.rel;
       var sources = [
         { url: primary, same: true },
-        { url: CDN_ROOT + 'games/' + game.slug + '/' + entry.rel, same: false }
+        { url: CDN_ROOT + relPath, same: false },
+        { url: 'https://testingcf.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + relPath, same: false },
+        { url: 'https://cdn.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/' + relPath, same: false }
       ];
       var delays = [800];
       return new Promise(function (resolve) {
@@ -510,7 +513,8 @@
           } else {
             entry.got = 0;
             recalcAssetsLoaded();
-            if (attempt < 1) resolve(fetchAssetRace(entry, attempt + 1));
+            // 多线路都失败时退避后再试两轮，避免首轮镜像冷缓存/限流偶发漏掉一张图
+            if (attempt < 3) setTimeout(function () { resolve(fetchAssetRace(entry, attempt + 1)); }, 350 + attempt * 700);
             else resolve(null);
           }
         }
@@ -519,10 +523,18 @@
           launched[idx] = true;
           var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
           if (ctrl) ctrls.push(ctrl);
-          timers.push(setTimeout(function () { try { if (ctrl) ctrl.abort(); } catch (e) { } }, 20000));
+          var idleTimer = null;
+          function armIdle() {
+            if (!ctrl) return;
+            if (idleTimer) clearTimeout(idleTimer);
+            idleTimer = setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, 10000);
+            timers.push(idleTimer);
+          }
+          armIdle();
           var s = sources[idx];
           fetchAssetSource(s.url, s.same, entry, function (n) {
             if (settled) return;
+            armIdle();
             if (n > (gotBy[idx] || 0)) gotBy[idx] = n;
             var best = 0;
             for (var j = 0; j < gotBy.length; j++) if ((gotBy[j] || 0) > best) best = gotBy[j];
@@ -540,6 +552,7 @@
           });
         }
         launch(0);
+        // 主线 0.8s 还没下完就并行启动 gcore；其余镜像只在当前线路失败时依次接管，避免同时打爆 CDN 被限流
         timers.push(setTimeout(function () { launch(1); }, delays[0]));
       });
     }
