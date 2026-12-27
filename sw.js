@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v43 新增两款游戏）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v44 首页升级自动刷新）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -101,6 +101,21 @@ self.addEventListener('activate', function (e) {
             if (pr && pr.ok && pr.status === 200) await sh.put(keyOf(pu), pr.clone());
           } catch (err) { }
         }));
+      } catch (err) { }
+      // 老用户刚打开时页面还是旧首页壳：壳已刷新完，自动重载首页一次，无需手动再刷（带 #play/ 的游戏内页面不动）
+      try {
+        var wins = await self.clients.matchAll({ type: 'window' });
+        for (var wi = 0; wi < wins.length; wi++) {
+          try {
+            var w = wins[wi];
+            var wu = new URL(w.url);
+            var isHome = wu.origin === self.location.origin && (wu.pathname === BASE || wu.pathname === BASE + 'index.html');
+            if (isHome && !wu.hash && typeof w.navigate === 'function') {
+              // 不 await：激活流程若等重载会互相卡住；发起后让 activate 正常结束
+              try { Promise.resolve(w.navigate(wu.href)).catch(function () { }); } catch (err) { }
+            }
+          } catch (err) { }
+        }
       } catch (err) { }
     }
   })());
