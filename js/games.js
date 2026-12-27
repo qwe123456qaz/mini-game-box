@@ -14,7 +14,7 @@ window.GAMES = [
   {
     slug: 'moying',
     title: '墨影 · Shadow of Ink',
-    desc: '水墨风横版动作闯关，七职业、心法流派与天赋星盘，一路打到 100 卷。',
+    desc: '水墨风横版动作闯关，八职业、心法流派与天赋星盘，一路打到 100 卷。',
     cats: ['action'],
     tags: ['横版动作', '水墨', '闯关'],
     badge: '主打',
