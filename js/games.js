@@ -146,4 +146,22 @@ window.GAMES = [
     badge: '',
     accent: '#5f5a52',
   },
+  {
+    slug: 'trap',
+    title: '拯救奶香味雷达',
+    desc: '像素闯关纯陷阱游戏：100 关 + 4 个隐藏关，没有 BOSS 和怪兽，全是升级版坑人机关；支持双人同屏、联机模式和好友榜。',
+    cats: ['action', 'online'],
+    tags: ['像素闯关', '陷阱', '可联机'],
+    badge: '新',
+    accent: '#e0563f',
+  },
+  {
+    slug: 'race',
+    title: '赤霞湾 · GRAND CIRCUIT',
+    desc: '3D 卡丁车竞速：3 圈 4 车同场，黄昏、雪景、夏威夷海岸三套主题，漂移 + 氮气加速，还能用房间码联机对战。',
+    cats: ['action', 'online'],
+    tags: ['3D 竞速', '漂移', '可联机'],
+    badge: '新',
+    accent: '#e8a21a',
+  },
 ];
