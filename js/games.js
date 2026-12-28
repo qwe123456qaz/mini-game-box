@@ -164,4 +164,13 @@ window.GAMES = [
     badge: '新',
     accent: '#e8a21a',
   },
+  {
+    slug: 'watermelon',
+    title: '合成大西瓜',
+    desc: 'Q 弹果冻水果碰撞合成：相同水果碰一碰就升级，一路合出大西瓜；点果池、按钮或键盘都能玩。',
+    cats: ['casual'],
+    tags: ['水果合成', 'Q弹果冻', '休闲'],
+    badge: '新',
+    accent: '#8b5cf6',
+  },
 ];
