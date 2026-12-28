@@ -111,6 +111,8 @@ svg{width:100%;height:100%;display:block}
 .configRow input[type=range]{width:54%;accent-color:#ffc574}
 #lightPreview{display:block;width:100%;height:auto;margin-top:1em;border:1px solid #ffffff42;border-radius:3px}
 .configRow input[type=checkbox]{accent-color:#ffd088;width:1.4em;height:1.4em}
+.keepPlaying{text-align:left}
+.keepPlaying small{display:block;font-size:.8em;color:#acc5c2;margin-top:.42em;line-height:1.5}
 .configRow output{width:2.6em;text-align:right;color:var(--gold)}
 .statRow{margin:1em 0;justify-content:space-around;border-block:1px solid #b6a47463;padding:1.15em 0}
 .statRow small{display:block;color:#c4d1da;margin-top:.45em}
@@ -2067,7 +2069,7 @@ function drawBattle(g,move,reduce){
 function readSave(){
  try{return JSON.parse(localStorage.getItem('redline/operation-v1'))||{}}catch{return {}}
 }
-const options=Object.assign({music:.38,sounds:.53,brightness:1,mute:false,best:0,wins:0,cleared:0,stage:1,gun:0,auto:true,plan:0,custom:[],records:{},survival:0,high:0,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches},readSave());
+const options=Object.assign({music:.38,sounds:.53,brightness:1,mute:false,keepPlaying:true,best:0,wins:0,cleared:0,stage:1,gun:0,auto:true,plan:0,custom:[],records:{},survival:0,high:0,reduce:matchMedia('(prefers-reduced-motion: reduce)').matches},readSave());
 // Old saves could have any gun selected, even before their first victory.
 options.gun=availableGun(options.gun,options.cleared);
 // The passive IDs in saved custom plans follow the active bank.
@@ -2142,15 +2144,17 @@ class AudioMixer{
   }
  }
  volume(){
-  let v=options.mute||document.hidden?0:options.music*this.mix;
+  const silent=options.mute||this.away||document.hidden;
+  let v=silent?0:options.music*this.mix;
   if(this.ac){
    this.gain.gain.setTargetAtTime(v,this.ac.currentTime,.075);
-   this.bus.gain.setTargetAtTime(options.mute||document.hidden?0:options.sounds,this.ac.currentTime,.014)
+   this.bus.gain.setTargetAtTime(silent?0:options.sounds,this.ac.currentTime,.014)
   }
-  if(this.track)this.track.volume=v
+  if(this.track)this.track.volume=v;
+  if(silent&&this.html)for(const pool of Object.values(this.html))for(const clip of pool)if(!clip.paused)clip.pause()
  }
  sound(key){
-  if(!this.started||options.mute||!options.sounds||!cues[key]||document.hidden)return;
+  if(!this.started||this.away||options.mute||!options.sounds||!cues[key]||document.hidden)return;
   let [name,gain,pitch,gap]=cues[key],now=performance.now()*.001;
   if(now-(this.last[key]??-10)<gap)return;
   this.last[key]=now;
@@ -2199,10 +2203,14 @@ const svg=k=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-
 const mark=k=>'<span data-icon="'+k+'">'+svg(k)+'</span>';
 const art=(k,name='')=>'<img alt="'+name+'" src="'+images[k].src+'">';
 const coarse=matchMedia('(pointer:coarse)').matches;
+const desktop=!coarse||matchMedia('(any-pointer:fine)').matches;
+const gameTitle=document.title;
+let backgroundTimer=null;
 const keys=new Set();
 let battle=null,drag=null,dash=false,modal='',ready=false,displayed='',noteUntil=0,unlockAt=0;
 let w=1280,h=720,last=0,debt=0,dirty=true;
 function resize(){
+ if(innerWidth<=0||innerHeight<=0)return;
  const ratio=innerWidth/innerHeight;
  h=ratio<1?Math.min(1060,Math.max(860,500/ratio)):Math.max(666,Math.min(820,1120/ratio));
  w=h*ratio;
@@ -2330,9 +2338,11 @@ const foot=(...vals)=>'<div class="footRow">'+vals.join('')+'</div>';
 const sub=s=>'<div class="subhead">'+s+'</div>';
 const closeIcon='<button class="round" id="close" aria-label="关闭" data-do="back">'+mark('close')+'</button>';
 function dialog(kind,body,style='',canClose=true){
+ stopBackgroundTimer();
  resetInput();modal=kind;
  let panel=$('panel');panel.className=style;panel.innerHTML=(canClose?closeIcon:'')+body;
- $('overlay').hidden=false;panel.scrollTop=0;panel.tabIndex=-1;panel.focus({preventScroll:true});
+ $('overlay').hidden=false;panel.scrollTop=0;panel.tabIndex=-1;
+ if(!mixer.away)panel.focus({preventScroll:true});
  $('hud').inert=true;$('home').inert=true;$('actions').inert=true;
  if(battle)mixer.music(battle.state==='win'||battle.state==='lose'?0:.23)
 }
@@ -2418,6 +2428,7 @@ function guide(){
  const row=(key,title,desc)=>'<div class="entry">'+art(key)+'<div><b>'+title+'</b><p>'+desc+'</p></div></div>';
  let t='';
  if(!guidePage)t=row('c1','战斗操作','WASD、方向键或拖动画面移动。空格或右下角按钮闪避，短暂无敌。按 Q 切换普攻，Esc 暂停。手动模式按住左键指向目标，或按 J 沿移动方向射击。触屏左移右射。')+
+ (desktop?row('r1','后台继续战斗','切换窗口、标签页或最小化时，角色停止接收按键，射击模式保持不变。敌人仍能造成伤害。升级时等待你选卡。离开前按 Esc 可手动暂停。'):'')+
  row('g0','主武器解锁','初始只有猎鹰手枪。通关战役指定关卡可永久解锁新枪，在主武器页查看要求并切换装备。无尽模式沿用已解锁武器。')+
  row('a15','战役与无尽','每波 30 秒。战役需击败最终首领，通关后解锁下一关。无尽每五波转移战场，特殊敌人不断加入，阵亡或主动撤离时结算。')+
  row('a14','无尽 · 攻击强化','本局五个主动和五个被动全部升到五级后，每次升级都可选攻击强化。每层全伤害 +'+ATTACK_STEP+'%，加成相加，不限层数，本局有效。')+
@@ -2446,7 +2457,9 @@ function settings(){
  const toggle=(key,title)=>'<label class="configRow">'+title+'<input data-pref="'+key+'" type="checkbox" '+(options[key]?'checked':'')+'></label>';
  dialog('settings',heading('游戏设置')+'<canvas id="lightPreview" width="860" height="128" aria-label="地图亮度预览"></canvas>'+
  range('brightness','地图亮度',55,135)+range('music','背景音乐')+range('sounds','战斗音效')+
- toggle('mute','全部静音')+toggle('reduce','减少震屏与粒子')+foot(btn('back','完成',true)));
+ toggle('mute','全部静音')+toggle('reduce','减少震屏与粒子')+
+ (desktop?toggle('keepPlaying','<span class="keepPlaying">后台继续战斗<small>切换窗口或最小化后照常战斗，升级时等待选卡。</small></span>'):'')+
+ foot(btn('back','完成',true)));
  showLight()
 }
 
@@ -2636,20 +2649,65 @@ window.addEventListener('keydown',e=>{
  keys.add(c)
 });
 window.addEventListener('keyup',e=>keys.delete(e.code));
-function away(){resetInput();if(battle&&!modal)pause()}
+// Both clocks feed the same simulation. Hidden tabs may stop delivering frames
+// or group timer callbacks together, so use elapsed time, not callback counts.
+const released={x:0,y:0,dash:false,firing:false};
+const catchup=new MessageChannel();
+catchup.port1.onmessage=backgroundTick;
+function advance(time=performance.now()){
+ if(!battle||modal)return;
+ const background=backgroundTimer!==null;
+ const now=Math.max(time,last),dt=(now-last)*.001;last=now;
+ const catchingUp=debt>=1/60;
+ debt+=background?dt:clamp(dt,0,.1);
+ // Yield between batches if the browser suspended a tab for a long time.
+ let remaining=180;
+ while(debt>=1/60&&battle.state==='play'&&remaining-->0){
+  battle.step(1/60,background||catchingUp?released:movement());debt-=1/60
+ }
+ dirty=true;
+ if(!document.hidden||battle.state!=='play')hud(battle);
+ if(background){
+  const label={level:'等待选卡',win:'行动成功',lose:battle.endless?'无尽结算':'行动失利'}[battle.state];
+  const title=(label||clockText(battle.t)+' · 第 '+Math.max(battle.wave,1)+' 波')+' · 赤锋行动';
+  if(document.title!==title)document.title=title;
+  if(debt>=1/60&&battle.state==='play')catchup.port2.postMessage(null)
+ }
+ if(battle.state==='level')draft();
+ else if(battle.state!=='play')finish()
+}
+function backgroundTick(){
+ if(backgroundTimer!==null)advance()
+}
+function stopBackgroundTimer(){
+ if(backgroundTimer!==null){clearInterval(backgroundTimer);backgroundTimer=null}
+}
+function away(){
+ if(backgroundTimer!==null)return;
+ resetInput();
+ if(!battle||modal)return;
+ if(!desktop||!options.keepPlaying){pause();return}
+ mixer.away=true;mixer.volume();last=performance.now();
+ backgroundTimer=setInterval(backgroundTick,250);
+ backgroundTick()
+}
+function rejoin(){
+ if(document.hidden||!mixer.away)return;
+ backgroundTick();stopBackgroundTimer();
+ mixer.away=false;mixer.volume();document.title=gameTitle;
+ if(modal)$('panel').focus({preventScroll:true});
+ if(battle){dirty=true;hud(battle)}
+}
 window.addEventListener('blur',away);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)away();mixer.volume()});
+window.addEventListener('focus',rejoin);
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden)away();else if(document.hasFocus())rejoin();
+ mixer.volume()
+});
 window.addEventListener('resize',resize);
 function loop(time){
- const dt=clamp((time-last)*.001,0,.1);last=time;
- if(battle){
-  if(!modal){
-   debt+=dt;
-   while(debt>=1/60&&battle.state==='play'){battle.step(1/60,movement());debt-=1/60}
-   hud(battle);dirty=true;
-   if(battle.state==='level')draft();
-   else if(battle.state!=='play')finish()
-  }
+ if(battle&&!document.hidden){
+  advance(time);
   if(dirty){drawBattle(battle,drag,options.reduce);dirty=false}
  }
  requestAnimationFrame(loop)
