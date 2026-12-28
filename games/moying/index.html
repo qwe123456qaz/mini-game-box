@@ -1,6 +1,7 @@
 <!doctype html>
 <html lang="zh-CN">
 <head>
+<!--moying-site-ver:site-v48-->
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-visual">
 <meta name="theme-color" content="#100f0e">
@@ -1005,7 +1006,7 @@ function training(n){
  return {power:.05*early+.031*late,guard:.994**early*.998**late,
    haste:.996**early*.998**late,focus:.005*n,drain:.012*n,hp:2*early+Math.round(1.55*late)};
 }
-const CHARGE_HOLD=.12,CHARGE_HALF=.10,CHARGE_FULL=.22,CHARGE_WINDOW=.51;
+const CHARGE_HOLD=.08,CHARGE_HALF=.08,CHARGE_FULL=.50,CHARGE_WINDOW=.79;
 const chargeLevel=t=>t>=CHARGE_FULL?2:t>=CHARGE_HALF?1:0;
 const isFocusRelease=t=>t>=CHARGE_FULL&&t<CHARGE_WINDOW;
 const QI_START=20,QI_RETRY=30,QI_SWAP=20;
@@ -1938,7 +1939,7 @@ class Battle{
   this.aim(axis,f);
   p.vx=0;
   p.atk={mode:'heavy',idx:2,t:0,charge,precise,d:p.dir,
-   delay:charge===0?.068:.04,duration:charge===0?.32:precise?(this.pvp?.235:.172):.288,done:false};
+   delay:charge===0?.03:.02,duration:charge===0?.32:precise?(this.pvp?.235:.172):.288,done:false};
   sound.play(HEAVY_STRIKES[f.job].voice,[1.08,.93,.79][charge],.89);
   if(charge){
    this.effect('release',p.x,GROUND-p.z-70,f.hero.light,.31,{d:p.dir,charge,precise});
@@ -11232,7 +11233,7 @@ function guide(){
  if(isTouch){
   const rows=[
    [['←','→'],'移动','按左下方向键移动，松开后自动转向最近的敌人'],
-   [['攻'],'连击 / 蓄力','点击连续出招，空中也能追击；按住「攻」蓄力，松手放重击（约 0.2 秒蓄满，金光时松手回气）'],
+   [['攻'],'连击 / 蓄力','点击连续出招，空中也能追击；按住「攻」蓄力，松手放重击（约 0.5 秒蓄满，金光时松手回气）'],
    [['挑','+','攻'],'挑空','按住「挑」再点「攻」把敌人挑空，空中连按「攻」追击'],
    [['坠'],'俯冲','跳起后按「坠」急坠劈地'],
    [['跃'],'二段跳','空中再按一次「跃」，躲开地面震击'],
@@ -11250,7 +11251,7 @@ function guide(){
  const bindings=[
  [[K('a'),K('d')],'左右移动','也可以用方向键移动，松开方向自动转向近敌'],
  [[K('jump')],'二段跳','空中再按一次，避开地面震击'],
- [[K('j')],'攻击 / 蓄力重击','点击出招，空中也可追击；按住蓄力、松手放重击（约 0.2 秒蓄满，金光时松手回气）'],
+ [[K('j')],'攻击 / 蓄力重击','点击出招，空中也可追击；按住蓄力、松手放重击（约 0.5 秒蓄满，金光时松手回气）'],
  [[K('w'),K('j')],'挑空','同时按下挑空追击，空中按 '+K('s')+' + '+K('j')+' 俯冲'],
  [[K('k')],'闪避','消耗闪避能量，可取消出招；完美闪避（瞬闪）不耗能量、回气并强化下一次普攻'],
  [[K('l')],'绝技','按下即放。蓄力时也能直接出招'],

@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v47 同步长按攻击蓄力改版并保留图片缓存）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v48 同步墨影蓄力 0.5 秒并修复旧页缓存问题）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -16,7 +16,8 @@ var MEDIA_INVALIDATIONS = {
   'games-20261226-v40': ['games/moying/index.html'],
   'games-20261227-v45': ['games/moying/index.html', 'games/moying/assets/score.mp3'],
   'games-20261227-v46': ['games/moying/index.html'],
-  'games-20261228-v47': ['games/moying/index.html']
+  'games-20261228-v47': ['games/moying/index.html'],
+  'games-20261228-v48': ['games/moying/index.html']
 };
 
 // 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删
@@ -113,7 +114,8 @@ self.addEventListener('activate', function (e) {
             var w = wins[wi];
             var wu = new URL(w.url);
             var isHome = wu.origin === self.location.origin && (wu.pathname === BASE || wu.pathname === BASE + 'index.html');
-            if (isHome && !wu.hash && typeof w.navigate === 'function') {
+            var isPlay = wu.origin === self.location.origin && wu.pathname === BASE + 'play.html';
+            if (((isHome && !wu.hash) || isPlay) && typeof w.navigate === 'function') {
               // 不 await：激活流程若等重载会互相卡住；发起后让 activate 正常结束
               try { Promise.resolve(w.navigate(wu.href)).catch(function () { }); } catch (err) { }
             }
@@ -150,6 +152,8 @@ function download(url, key) {
   if (media) {
     var pr = mediaPriority(u);
     if (pr !== 'auto') opts.priority = pr;
+    // 游戏 HTML 必须回源校验，避免 GitHub Pages 10 分钟 HTTP 缓存把旧版页面重新写回本机缓存
+    if (u.pathname.indexOf(BASE + 'games/') === 0 && u.pathname.slice(-11) === '/index.html') opts.cache = 'no-cache';
   } else {
     // 页面壳更新必须绕过浏览器 HTTP 缓存（GitHub Pages 有 10 分钟强缓存），否则发新版后仍会拿到旧播放页
     opts.cache = 'no-cache';

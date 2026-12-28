@@ -7,18 +7,20 @@
   var BASE_URL = document.baseURI || location.href;
 
   // 每个游戏 index.html 的实际大小（字节，线上 LF 格式）；加载进度只按真实接收字节计算
-  var HTML_BYTES = { drawguess: 538184, drawonline: 1071, gomoku: 182700, kof: 125150, liars: 9320445, luhuoling: 105263, mahjong: 1651002, moying: 2590738, nightshift: 107714, race: 1099475, shenzhou: 14072483, siji: 433676, ski: 90276, slingshot: 856601, sqgta: 10396406, trap: 437570, wuyiba: 78511 };
+  var HTML_BYTES = { drawguess: 538184, drawonline: 1071, gomoku: 182700, kof: 125150, liars: 9320445, luhuoling: 105263, mahjong: 1651002, moying: 2590769, nightshift: 107714, race: 1099475, shenzhou: 14072483, siji: 433676, ski: 90276, slingshot: 856601, sqgta: 10396406, trap: 437570, wuyiba: 78511 };
   // 带独立资源文件的游戏：每个资源的精确字节数（用于真实总进度，不估算）
   var ASSET_BYTES = {"moying":{"assets/azure.webp":611086,"assets/dao.webp":711556,"assets/fan.webp":594884,"assets/guardian.webp":611234,"assets/heroes.webp":501818,"assets/ink.webp":1373716,"assets/inkwyrm.webp":602440,"assets/intro.webp":264204,"assets/introsa.webp":310764,"assets/introsb.webp":290492,"assets/introsc.webp":194528,"assets/jian.webp":538704,"assets/lake.webp":153234,"assets/logo.webp":118158,"assets/peaks.webp":255308,"assets/pen.webp":653842,"assets/phoenix.webp":665244,"assets/pine.webp":264042,"assets/qin.webp":554844,"assets/scales.webp":345106,"assets/score_v2.mp3":1223133,"assets/spear.webp":779634,"assets/talent_j0.webp":34472,"assets/talent_j1.webp":27888,"assets/talent_j2.webp":38234,"assets/talent_j3.webp":31854,"assets/talent_j4.webp":29792,"assets/talent_j5.webp":25760,"assets/talent_j6.webp":29210,"assets/talent_j7.webp":28684,"assets/title.webp":266984},"nightshift":{"assets/blood3_s.png":521639,"assets/blood4_s.png":591176,"assets/face1_d.jpg":139270,"assets/face2_d.jpg":178318,"assets/face3_d.jpg":106100,"assets/face4_d.jpg":185115,"assets/face5_d.jpg":83472,"assets/paper_core.jpg":446168,"assets/torn2_s.png":791211}};
   var SRCDOC_SAFE = { moying: 1, slingshot: 1, mahjong: 1, ski: 1, luhuoling: 1, kof: 1, wuyiba: 1, nightshift: 1, gomoku: 1, siji: 1, drawguess: 1, liars: 1, sqgta: 1, shenzhou: 1, race: 1, trap: 1 };
   var HTML_VER = 'v1';
   // 单个游戏更新时只提升该游戏自己的本地缓存版本，避免把其它游戏的本地缓存全部作废
-  var HTML_VER_OVERRIDE = { wuyiba: 'v2', moying: 'v5', mahjong: 'v2' };
+  var HTML_VER_OVERRIDE = { wuyiba: 'v2', moying: 'v6', mahjong: 'v2' };
+  // 新版游戏 HTML 内嵌的版本记号：旧壳/旧 SW 缓存里的旧 HTML 没有这个记号，不能写进新版缓存
+  var HTML_MARK = { moying: 'moying-site-ver:site-v48' };
   // 游戏资源未变时资产版本保持 v1，只按 HTML 版本换页面，避免把墨影 20 张没变的图重下一遍
   var ASSET_VER_OVERRIDE = {};
   var LEGACY_MEDIA_CACHE = 'mgb-media-v1';
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
-  var CDN_REF = 'site-v47';
+  var CDN_REF = 'site-v48';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
   // 资源镜像池：10 个 jsDelivr 边缘/加速域名分流并发下载（每个独立连接），每个资源从不同域名起步，失败时顺延切换；raw 只做最后兜底
   var MIRROR_HOSTS = [
@@ -258,7 +260,10 @@
     }).catch(function () { });
   }
   function validHtml(html) {
-    return !!(html && html.length > 50000 && html.indexOf('<head') >= 0 && html.indexOf('</html') >= 0);
+    if (!(html && html.length > 50000 && html.indexOf('<head') >= 0 && html.indexOf('</html') >= 0)) return false;
+    var mark = HTML_MARK[game.slug];
+    if (mark && html.indexOf(mark) < 0) return false;
+    return true;
   }
   var htmlStoreKey = gameHtmlVer + ':' + game.slug;
   function readLocalHtml(rel) {
@@ -299,7 +304,8 @@
 
   // —— 多线路赛跑下载游戏页面：GitHub Pages 主线；主线迟迟没收到数据或慢时，自动并行启动 jsDelivr 加速线路，谁先下完用谁 ——
   function fetchSource(src, sameOrigin, onBytes, ctrl) {
-    var init = { priority: 'high' };
+    // 游戏页面必须绕过 HTTP 强缓存（GitHub Pages 有 10 分钟缓存），否则发版后可能把旧 HTML 重新写回本机缓存
+    var init = { priority: 'high', cache: 'no-cache' };
     if (sameOrigin) init.credentials = 'same-origin';
     else { init.credentials = 'omit'; init.mode = 'cors'; }
     if (ctrl) init.signal = ctrl.signal;
@@ -338,15 +344,17 @@
     // 优先用速度快的镜像顺序：testingcf / fastly / cdn / gcore / 国内加速等，全部失败或过慢时最终兜底回同源主线和 raw
     var fastOrder = [1, 3, 2, 0, 9, 8, 5, 7, 4, 6];
     var sources = [], delays, i;
+    var mirrors = [];
+    for (i = 0; i < fastOrder.length; i++) mirrors.push({ url: MIRROR_HOSTS[fastOrder[i]] + rel, same: false });
+    // raw GitHub 兜底也带版本标签，旧 SW 缓存返回旧页时还能从带标签的地址拿到新版
+    mirrors.push({ url: MIRROR_FALLBACK + rel, same: false });
     if (useIdbAssets) {
       // 微信等无 SW 环境：先错峰并行高速镜像，最坏情况仍会试完全部 10 条镜像并回退同源主线
-      for (i = 0; i < fastOrder.length; i++) sources.push({ url: MIRROR_HOSTS[fastOrder[i]] + rel, same: false });
-      sources.push({ url: primary, same: true });
-      delays = [120, 300, 600, 1200, 2000, 3000, 4500, 6500, 9000, 12000];
+      sources = mirrors.concat([{ url: primary, same: true }]);
+      delays = [120, 300, 600, 1200, 2000, 3000, 4500, 6500, 9000, 12000, 15000];
     } else {
-      sources.push({ url: primary, same: true });
-      for (i = 0; i < fastOrder.length; i++) sources.push({ url: MIRROR_HOSTS[fastOrder[i]] + rel, same: false });
-      delays = [150, 500, 900, 1500, 2200, 3000, 4000, 5500, 7500, 10000];
+      sources = [{ url: primary, same: true }].concat(mirrors);
+      delays = [150, 500, 900, 1500, 2200, 3000, 4000, 5500, 7500, 10000, 14000];
     }
     return new Promise(function (resolve) {
       var done = false, launched = {}, timers = [], ctrls = [], gotBySource = [], failed = 0;
