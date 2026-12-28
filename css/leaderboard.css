@@ -1,0 +1,214 @@
+/* mini游戏盒 · 游戏高分榜（弹窗 + 顶栏入口） */
+
+/* ---------------- 入口按钮 ---------------- */
+.rank-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+  height: 40px; padding: 0 13px; border-radius: 8px; border: 2px solid rgba(255, 253, 245, .55);
+  background: transparent; color: #fff; font-size: 13px; font-weight: 750; cursor: pointer; white-space: nowrap;
+  transition: background .14s, border-color .14s, color .14s, transform .14s;
+}
+.rank-btn:hover { border-color: var(--yellow); color: var(--yellow); background: rgba(255, 212, 59, .1); }
+.rank-btn:active { transform: translate(1px, 1px); }
+.rank-btn svg { flex: none; }
+
+.play-actions .play-rank {
+  background: var(--cyan); color: var(--ink); border-color: var(--cyan); font-weight: 850;
+}
+.play-actions .play-rank:hover { background: #fff2a8; border-color: #fff2a8; color: var(--ink); }
+.play-actions .play-rank:active { transform: translate(1px, 1px); }
+
+@media (max-width: 760px) {
+  .rank-btn { order: 3; width: 40px; height: 40px; padding: 0; }
+  .rank-btn .rank-text { display: none; }
+  .site-header .acct-btn { order: 4; }
+  .site-header .search { order: 5; }
+}
+
+/* ---------------- 弹窗 ---------------- */
+body.rank-open { overflow: hidden; }
+.rank-mask {
+  position: fixed; inset: 0; z-index: 280; display: flex; align-items: center; justify-content: center; padding: 18px;
+  background: rgba(23, 21, 31, .62); -webkit-backdrop-filter: blur(4px); backdrop-filter: blur(4px);
+  animation: fadeIn .16s ease;
+}
+.rank-dialog {
+  position: relative; width: 100%; max-width: 486px; max-height: 92vh; max-height: 92dvh;
+  display: flex; flex-direction: column; padding: 24px 22px 16px;
+  border-radius: 16px; border: 3px solid var(--ink); background: var(--paper); color: var(--ink);
+  box-shadow: 10px 10px 0 var(--ink); animation: popIn .2s var(--ease);
+}
+.rank-head { flex: none; display: flex; align-items: center; gap: 13px; margin-bottom: 14px; padding-right: 38px; }
+.rank-logo {
+  flex: none; width: 48px; height: 48px; border-radius: 10px; display: grid; place-items: center;
+  background: var(--cyan); border: 3px solid var(--ink); color: var(--ink);
+  font-family: var(--font); font-weight: 900; font-size: 23px; line-height: 1;
+  box-shadow: 4px 4px 0 var(--red); transform: rotate(-4deg);
+}
+.rank-head-text { min-width: 0; }
+.rank-eyebrow { margin: 0 0 1px; font-family: var(--mono); font-size: 9px; font-weight: 800; letter-spacing: 1.8px; color: var(--red); }
+.rank-head h3 { margin: 0; font-size: 20px; font-weight: 900; letter-spacing: .2px; line-height: 1.25; color: var(--ink); }
+.rank-sub { margin: 3px 0 0; font-size: 12px; font-weight: 500; line-height: 1.45; color: var(--muted); }
+
+.rank-gamebar { flex: none; display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+.rank-game-pick {
+  flex: 1 1 230px; min-width: 0; display: flex; align-items: center; gap: 8px;
+  padding: 5px 10px 5px 6px; border: 2.5px solid var(--ink); border-radius: 10px; background: #f5ead0;
+  transition: box-shadow .14s;
+}
+.rank-game-pick:focus-within { box-shadow: 3px 3px 0 var(--red); }
+.rank-cover {
+  flex: none; width: 62px; height: 35px; border-radius: 5px; overflow: hidden;
+  border: 2px solid var(--ink); background: var(--yellow); display: block;
+}
+.rank-cover img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.rank-game-pick select {
+  flex: 1; min-width: 0; border: 0; outline: 0; background: transparent; box-shadow: none;
+  padding: 4px 2px; color: var(--ink); font-size: 13.5px; font-weight: 850; cursor: pointer;
+  text-overflow: ellipsis;
+}
+.rank-metric {
+  flex: none; display: inline-flex; align-items: center; min-height: 30px; padding: 4px 9px;
+  border: 2px solid var(--ink); border-radius: 7px; background: var(--yellow);
+  font-size: 11.5px; font-weight: 800; line-height: 1.3; color: var(--ink);
+  box-shadow: 2px 2px 0 var(--ink); white-space: nowrap;
+}
+
+.rank-board {
+  flex: 1 1 auto; min-height: 150px; overflow-y: auto; overscroll-behavior: contain;
+  margin: 0 -4px; padding: 2px 4px 2px;
+  border-top: 2px dashed rgba(23, 21, 31, .2); border-bottom: 2px dashed rgba(23, 21, 31, .2);
+}
+.rank-row {
+  display: grid; grid-template-columns: 30px 32px minmax(0, 1fr) auto; align-items: center; gap: 8px;
+  padding: 8px 5px; border-bottom: 1.5px solid rgba(23, 21, 31, .08);
+}
+.rank-row:last-child { border-bottom: 0; }
+.rank-row.me { background: rgba(174, 205, 243, .33); border-radius: 8px; }
+.rank-no {
+  width: 27px; height: 27px; display: inline-grid; place-items: center;
+  font-family: var(--mono); font-size: 11.5px; font-weight: 900; line-height: 1;
+  border: 2px solid transparent; border-radius: 7px; color: var(--ink-2);
+}
+.rank-no.rank-1 { background: var(--cyan); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 13px; }
+.rank-no.rank-2 { background: var(--yellow); border-color: var(--ink); box-shadow: 2px 2px 0 var(--ink); font-size: 13px; }
+.rank-no.rank-3 { background: var(--red); border-color: var(--ink); color: #fff; box-shadow: 2px 2px 0 var(--ink); font-size: 13px; }
+.rank-av {
+  width: 30px; height: 30px; display: inline-grid; place-items: center;
+  border: 2px solid var(--ink); border-radius: 8px; background: #fff;
+  font-family: var(--mono); font-size: 13px; font-weight: 900; line-height: 1; color: var(--ink);
+}
+.rank-av.av-1 { background: var(--cyan); }
+.rank-av.av-2 { background: var(--yellow); }
+.rank-av.av-3 { background: #ffd9c9; }
+.rank-name {
+  min-width: 0; display: flex; align-items: center; gap: 6px;
+  font-size: 13.5px; font-weight: 750; color: var(--ink); overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.rank-self-tag {
+  flex: none; font-style: normal; font-size: 10px; font-weight: 850; line-height: 1;
+  padding: 3px 5px; border-radius: 4px; background: var(--red); color: #fff;
+}
+.rank-score {
+  font-family: var(--mono); font-size: 13.5px; font-weight: 900; color: var(--ink);
+  font-variant-numeric: tabular-nums; white-space: nowrap; text-align: right;
+}
+
+/* 空白 / 不支持 / 加载 / 出错 */
+.rank-state {
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  padding: 26px 18px; text-align: center;
+}
+.rank-state-icon {
+  width: 48px; height: 48px; display: grid; place-items: center; border-radius: 12px;
+  background: var(--yellow); border: 2.5px solid var(--ink); box-shadow: 3px 3px 0 var(--ink);
+  font-size: 22px; margin-bottom: 4px;
+}
+.rank-state b { font-size: 14.5px; font-weight: 900; color: var(--ink); }
+.rank-state p { margin: 0; max-width: 300px; font-size: 12.5px; line-height: 1.7; color: var(--muted); }
+.rank-state-btn {
+  margin-top: 8px; height: 36px; padding: 0 15px; border-radius: 8px; border: 2.5px solid var(--ink);
+  background: var(--paper); color: var(--ink); font-size: 12.5px; font-weight: 850; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink); transition: background .14s, transform .14s, box-shadow .14s;
+}
+.rank-state-btn:hover { background: var(--cyan); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.rank-state-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+
+.rank-skeleton { padding: 6px 5px; }
+.rank-skel-row { display: grid; grid-template-columns: 30px 32px minmax(0, 1fr) 74px; align-items: center; gap: 8px; padding: 9px 0; }
+.rank-skel-row i {
+  display: block; height: 15px; border-radius: 5px;
+  background: linear-gradient(90deg, rgba(23, 21, 31, .08) 25%, rgba(23, 21, 31, .15) 37%, rgba(23, 21, 31, .08) 63%);
+  background-size: 400% 100%; animation: rankShimmer 1.3s ease infinite;
+}
+.rank-skel-no { width: 24px; height: 24px !important; border-radius: 7px !important; }
+.rank-skel-av { width: 30px; height: 30px !important; border-radius: 8px !important; }
+.rank-skel-name { width: 58%; }
+.rank-skel-score { width: 100%; height: 17px !important; justify-self: end; }
+@keyframes rankShimmer { 0% { background-position: 100% 0; } 100% { background-position: 0 0; } }
+
+/* 我的成绩 */
+.rank-me {
+  flex: none; display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 9px 11px;
+  border: 2.5px solid var(--ink); border-radius: 10px; background: #eef5fd;
+}
+.rank-me .rank-av { flex: none; }
+.rank-me-text { flex: 1; min-width: 0; }
+.rank-me-text b { display: block; font-size: 13px; font-weight: 850; line-height: 1.35; color: var(--ink); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rank-me-text small { display: block; margin-top: 2px; font-size: 11.5px; font-weight: 600; line-height: 1.45; color: var(--ink-2); }
+.rank-me-badge {
+  flex: none; padding: 4px 7px; border-radius: 5px; border: 2px solid var(--ink);
+  background: var(--paper); font-size: 10.5px; font-weight: 850; color: var(--muted); white-space: nowrap;
+}
+.rank-me-badge.on { background: var(--cyan); color: var(--ink); }
+
+/* 底部 */
+.rank-foot {
+  flex: none; display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-top: 11px; font-size: 11.5px; line-height: 1.5; color: var(--muted);
+}
+.rank-foot-note { flex: 1; min-width: 0; }
+.rank-foot-btns { flex: none; display: flex; align-items: center; gap: 8px; }
+.rank-login-btn {
+  height: 36px; padding: 0 14px; border-radius: 8px; border: 2.5px solid var(--ink);
+  background: var(--red); color: #fff; font-size: 12.5px; font-weight: 850; cursor: pointer;
+  box-shadow: 3px 3px 0 var(--ink); transition: background .14s, transform .14s, box-shadow .14s;
+}
+.rank-login-btn:hover { background: var(--red-deep); transform: translate(-1px, -1px); box-shadow: 4px 4px 0 var(--ink); }
+.rank-login-btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 var(--ink); }
+.rank-refresh {
+  border: 0; background: none; padding: 2px 3px; cursor: pointer;
+  font-size: 11.5px; font-weight: 800; color: var(--ink-2); text-decoration: underline; white-space: nowrap;
+}
+.rank-refresh:hover { color: var(--red-deep); }
+
+/* 自动上榜提示 */
+.rank-toast {
+  position: fixed; left: 50%; bottom: 26px; z-index: 270;
+  max-width: calc(100vw - 28px); padding: 9px 14px; border-radius: 9px;
+  background: var(--ink); color: #fff; border: 2.5px solid var(--cyan);
+  box-shadow: 4px 4px 0 rgba(23, 21, 31, .28);
+  font-size: 12.5px; font-weight: 800; line-height: 1.35;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  opacity: 0; pointer-events: none; transform: translate(-50%, 12px);
+  transition: opacity .2s ease, transform .2s var(--ease);
+}
+.rank-toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 760px) {
+  .rank-mask { padding: 12px; }
+  .rank-dialog { padding: 20px 14px 12px; border-radius: 14px; box-shadow: 6px 6px 0 var(--ink); }
+  .rank-head { gap: 10px; margin-bottom: 12px; padding-right: 34px; }
+  .rank-logo { width: 42px; height: 42px; font-size: 20px; border-radius: 9px; box-shadow: 3px 3px 0 var(--red); }
+  .rank-head h3 { font-size: 18px; }
+  .rank-sub { font-size: 11.5px; }
+  .rank-game-pick { flex-basis: 100%; }
+  .rank-metric { font-size: 11px; min-height: 28px; }
+  .rank-board { min-height: 130px; }
+  .rank-row { grid-template-columns: 28px 30px minmax(0, 1fr) auto; gap: 7px; padding: 8px 3px; }
+  .rank-av { width: 28px; height: 28px; font-size: 12px; }
+  .rank-name { font-size: 13px; }
+  .rank-score { font-size: 13px; }
+  .rank-foot { align-items: flex-start; gap: 8px; margin-top: 10px; font-size: 11px; }
+  .rank-foot-note { max-width: 60%; }
+  .rank-toast { bottom: 16px; }
+}

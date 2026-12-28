@@ -22,7 +22,7 @@
   var ASSET_VER_OVERRIDE = {};
   var LEGACY_MEDIA_CACHE = 'mgb-media-v1';
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
-  var CDN_REF = 'site-v51';
+  var CDN_REF = 'site-v52';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
   // 资源镜像池：10 个 jsDelivr 边缘/加速域名分流并发下载（每个独立连接），每个资源从不同域名起步，失败时顺延切换；raw 只做最后兜底
   var MIRROR_HOSTS = [
@@ -137,6 +137,7 @@
   }
 
   var gameHtmlVer = HTML_VER_OVERRIDE[game.slug] || HTML_VER;
+  if (window.XD && window.XD.Rank) window.XD.Rank.setGame(game.slug);
   // 合成大西瓜：电脑横屏与手机竖屏是两套专属布局，按当前窗口方向选对应页面，各自独立缓存
   var htmlVariant = game.slug === 'watermelon' ? (window.innerHeight >= window.innerWidth ? 'mobile' : 'desktop') : '';
   var gameAssetVer = ASSET_VER_OVERRIDE[game.slug] || HTML_VER;

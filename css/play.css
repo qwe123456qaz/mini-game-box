@@ -96,9 +96,9 @@ body.play-focus .play-stage { border-radius: 0; border: 0; box-shadow: none; }
 .loader-title { margin: 0; font-size: 24px; font-weight: 900; letter-spacing: .2px; color: var(--ink); }
 .loader-bar { width: min(320px, 78vw); height: 16px; margin-top: 12px; border-radius: 6px; border: 3px solid var(--ink); background: var(--paper); overflow: hidden; }
 .loader-bar i {
-  display: block; height: 100%; width: 6%; background: var(--red);
+  display: block; height: 100%; width: 0%; background: var(--red);
   background-image: repeating-linear-gradient(-45deg, rgba(255, 255, 255, .24) 0 6px, transparent 6px 12px);
-  transition: width .35s var(--ease);
+  transition: width .15s linear;
 }
 .loader-bar.is-indeterminate i {
   width: 38% !important; transition: none;
