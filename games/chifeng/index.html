@@ -1001,8 +1001,8 @@ class Battle {
      this.effect('boom',o.x,o.y,.4,o.r*2);this.emit('bomb')
     }
    }else{
-    const wall=this.world.trace(o,o.dx*dt,o.dy*dt,o.r);
-    if(wall){this.hitCover(wall,Math.max(10,o.n),o.x,o.y);o.life=0;continue}
+    // Enemy bullets also pass through cover without damaging it.
+    o.x+=o.dx*dt;o.y+=o.dy*dt;
     if(this.barrier>0&&dist2(o,p)<54**2){
      this.barrier--;o.life=0;this.effect('spark',o.x,o.y,.2,22,0,'#63ecff');
      if(this.evolved(21)){
@@ -2429,8 +2429,8 @@ function guide(){
  row('r14','经验与升级','首升需要 50 点经验。靠近晶体自动吸收，储备经验会逐步计入等级。每级回复 10 点生命，主武器伤害增加基础值的 12%。前四次升级每次另加 10% 全伤害，合计最多 40%。')+
  row('a1','技能与流派','升级三选一，每局初始可换四次。技能和被动各五格，各升至五级，五级技能有对应被动即可进化。金圈代表预设，主武器不占格。')+
  row('r35','按技能推荐','自选技能后可比较三种流派，点「补齐空位」再保存。对局内根据实际装备和等级重新推荐，优先进化。建议不影响抽卡或预设。')+
- row('p1','掩体与设施','虚线圈提供区域效果，实物只会拦截敌方直射弹。己方射击会直接穿过掩体，不消耗耐久；敌方直射弹和冲撞会扣除耐久。耐久归零后设施停用，原地可通行。红圈和范围攻击仍需躲避。')+
- row('p0','战场走位','军箱、车辆、树丛和岩石等会挡住移动与闪避。可贴边绕过，掩体只能被敌方火力或冲撞破坏。已损毁的障碍在本局内不会恢复。');
+ row('p1','掩体与设施','虚线圈提供区域效果，双方直射弹都不会被掩体挡住，也不消耗耐久；只有敌人冲撞掩体会扣除耐久。耐久归零后设施停用，原地可通行。红圈和范围攻击仍需躲避。')+
+ row('p0','战场走位','军箱、车辆、树丛和岩石等会挡住移动与闪避。可贴边绕过，掩体只会被敌人冲撞破坏。已损毁的障碍在本局内不会恢复。');
  if(guidePage===1)t=pairs.map((a,i)=>row(skills[i].icon,a[0]+' ＋ '+a[4]+(isOpen(i)?'':'　· 第 '+a[6]+' 关开放'),a[1]+'。'+a[5]+'。<br><strong>终极 · '+a[2]+'</strong>　'+a[3]+'。')).join('');
  if(guidePage===2)t=sub('靠近 62 范围内自动生效，无需按键。限时增益同类刷新，不同类型可同时生效。')+items.map(o=>row(o[1],o[0],o[2])).join('');
  if(guidePage===3)t=foes.map((f,i)=>row(i===14?'r10':'c'+(i+4),f[0]+'　· 第 '+f[7]+' 关起',[
