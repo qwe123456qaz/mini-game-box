@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v46 同步新版墨影并保留图片缓存）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v47 同步长按攻击蓄力改版并保留图片缓存）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -15,7 +15,8 @@ var MEDIA_INVALIDATIONS = {
   'games-20261226-v39': ['games/moying/index.html', 'games/mahjong/index.html'],
   'games-20261226-v40': ['games/moying/index.html'],
   'games-20261227-v45': ['games/moying/index.html', 'games/moying/assets/score.mp3'],
-  'games-20261227-v46': ['games/moying/index.html']
+  'games-20261227-v46': ['games/moying/index.html'],
+  'games-20261228-v47': ['games/moying/index.html']
 };
 
 // 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删
