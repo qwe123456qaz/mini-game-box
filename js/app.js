@@ -379,10 +379,16 @@
     return Promise.all(arr).then(function () { if (failed) throw new Error('asset failed'); });
   }
 
+  // 与播放页一致：按当前窗口方向选择游戏页面（合成大西瓜横竖屏各一份）
+  function gameHtmlPath(slug) {
+    if (slug === 'watermelon') return 'games/watermelon/' + (window.innerHeight >= window.innerWidth ? 'mobile' : 'desktop') + '.html';
+    return 'games/' + slug + '/index.html';
+  }
+
   // 把一款游戏完整拉进 SW 的媒体缓存：单文件游戏读完整；墨影/不夜城把 assets/ 里的图音一起拉
   function loadGame(slug) {
     var base = 'games/' + slug + '/';
-    return fetch(base + 'index.html', { credentials: 'same-origin', priority: 'low' }).then(function (r) {
+    return fetch(gameHtmlPath(slug), { credentials: 'same-origin', priority: 'low' }).then(function (r) {
       if (!r.ok) throw new Error('http ' + r.status);
       if (!MULTI_ASSET[slug]) return r.arrayBuffer();
       return r.text().then(function (html) {
@@ -508,7 +514,7 @@
       var recent = readRecent();
       var slug = (recent && recent[0]) || 'moying';
       if (!slug) return;
-      var rel = 'games/' + slug + '/index.html';
+      var rel = gameHtmlPath(slug);
       var key = location.origin + new URL(rel, location.href).pathname;
       var cp = ('caches' in window) ? caches.open(window.MGB_MEDIA_CACHE || 'mgb-media-v2').catch(function () { return null; }) : Promise.resolve(null);
       fetch(rel, { credentials: 'same-origin', priority: 'low' }).then(function (res) {

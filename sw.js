@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v50 新增赤锋行动）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v51 更新合成大西瓜横竖屏双版本）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -17,14 +17,15 @@ var MEDIA_INVALIDATIONS = {
   'games-20261227-v45': ['games/moying/index.html', 'games/moying/assets/score.mp3'],
   'games-20261227-v46': ['games/moying/index.html'],
   'games-20261228-v47': ['games/moying/index.html'],
-  'games-20261228-v48': ['games/moying/index.html']
+  'games-20261228-v48': ['games/moying/index.html'],
+    'games-20261228-v51': ['games/watermelon/index.html']
 };
 
 // 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删
 var SKIP_MEDIA_INVALIDATIONS = false;
-self.addEventListener('install', function () {
-  try { SKIP_MEDIA_INVALIDATIONS = !self.registration.active; } catch (e) { SKIP_MEDIA_INVALIDATIONS = false; }
-  self.skipWaiting();
+self.addEventListener('install', function (e) {
+  try { SKIP_MEDIA_INVALIDATIONS = !self.registration.active; } catch (err) { SKIP_MEDIA_INVALIDATIONS = false; }
+  e.waitUntil(self.skipWaiting());
 });
 
 function mediaCache() { return caches.open(MEDIA); }
@@ -152,8 +153,8 @@ function download(url, key) {
   if (media) {
     var pr = mediaPriority(u);
     if (pr !== 'auto') opts.priority = pr;
-    // 游戏 HTML 必须回源校验，避免 GitHub Pages 10 分钟 HTTP 缓存把旧版页面重新写回本机缓存
-    if (u.pathname.indexOf(BASE + 'games/') === 0 && u.pathname.slice(-11) === '/index.html') opts.cache = 'no-cache';
+    // 游戏 HTML（含横竖屏分页面）必须回源校验，避免 GitHub Pages 10 分钟 HTTP 缓存把旧版页面重新写回本机缓存
+    if (u.pathname.indexOf(BASE + 'games/') === 0 && u.pathname.slice(-5) === '.html') opts.cache = 'no-cache';
   } else {
     // 页面壳更新必须绕过浏览器 HTTP 缓存（GitHub Pages 有 10 分钟强缓存），否则发新版后仍会拿到旧播放页
     opts.cache = 'no-cache';
