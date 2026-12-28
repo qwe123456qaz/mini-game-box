@@ -173,4 +173,13 @@ window.GAMES = [
     badge: '新',
     accent: '#8b5cf6',
   },
+  {
+    slug: 'chifeng',
+    title: '赤锋行动',
+    desc: '热血像素动作射击：自动索敌、走位闪避、主武器与技能搭配，战役关卡一路推进，还有无尽模式刷高分。',
+    cats: ['action'],
+    tags: ['动作射击', '像素', '闯关'],
+    badge: '新',
+    accent: '#e0432f',
+  },
 ];
