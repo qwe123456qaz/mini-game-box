@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v60 赤锋行动新版本更新）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v61 站内公告同步《赤锋行动》新版）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
