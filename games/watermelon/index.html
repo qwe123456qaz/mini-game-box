@@ -1,18 +1,39 @@
 <!DOCTYPE html>
 <html lang="zh-CN">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Q弹水果合成</title>
-<style>html,body{margin:0;height:100%;background:#8fcdf2;color:#215a86;font:600 15px/1.5 system-ui,-apple-system,"Microsoft YaHei",sans-serif;display:grid;place-items:center}div{padding:16px;text-align:center}</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>Q弹水果合成</title>
+  <style>
+    html, body {
+      margin: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: linear-gradient(180deg, #9bd6ff 0%, #e6f5ff 55%, #fff5dc 100%);
+    }
+    .loading {
+      position: fixed;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      padding: 14px 28px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.92);
+      box-shadow: 0 8px 24px rgba(47, 111, 159, 0.18);
+      color: #335b7e;
+      font: 700 16px/1.4 "PingFang SC", "Microsoft YaHei", sans-serif;
+      white-space: nowrap;
+    }
+  </style>
 </head>
 <body>
-<div>正在进入游戏…</div>
-<script>
-(function () {
-  var portrait = window.innerHeight >= window.innerWidth;
-  location.replace(portrait ? 'mobile.html' : 'desktop.html');
-})();
-</script>
+  <div class="loading">正在进入 Q弹水果合成…</div>
+  <script>
+    (function () {
+      var isPortrait = window.innerHeight >= window.innerWidth;
+      window.location.replace(isPortrait ? 'mobile.html' : 'desktop.html');
+    })();
+  </script>
 </body>
 </html>
