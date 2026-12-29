@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#05060a">
+<title>英雄大作战 V0.7 终极无敌版 · 电脑高清版</title>
+<link rel="preconnect" href="https://fastly.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://media.doubao.com" crossorigin>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@700;900&display=swap">
+<style>
+  :root{
+    --gold:#ffbe55;
+    --gold-2:#ffd98f;
+    --gold-3:#e8962e;
+    --red:#e5484d;
+    --ink:#f3efe6;
+    --muted:#9aa0b4;
+    --btn-bg:rgba(9,11,19,.62);
+    --btn-bd:rgba(255,255,255,.18);
+    --hdr:54px;
+  }
+  *{ box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  html,body{
+    margin:0; padding:0; width:100%; height:100%;
+    background:#05060a; color:var(--ink); overflow:hidden;
+    -webkit-user-select:none; user-select:none;
+    font-family:-apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", "Noto Sans SC", sans-serif;
+  }
+  body{
+    background:
+      radial-gradient(1100px 620px at 50% -12%, rgba(229,72,77,.20), transparent 62%),
+      radial-gradient(900px 560px at 88% 112%, rgba(255,190,85,.10), transparent 60%),
+      radial-gradient(700px 500px at 8% 104%, rgba(60,90,190,.12), transparent 60%),
+      #05060a;
+  }
+
+  /* ===== 整体：顶部栏 + 舞台（16:9 自适应） ===== */
+  #app{
+    position:relative; width:100vw; height:100vh; height:100dvh;
+    display:flex; flex-direction:column; overflow:hidden;
+  }
+  #topbar{
+    flex:0 0 auto; height:var(--hdr); width:100%;
+    display:flex; align-items:center; gap:18px;
+    padding:0 16px;
+    background:linear-gradient(180deg, rgba(16,19,30,.95), rgba(9,11,19,.88));
+    border-bottom:1px solid rgba(255,255,255,.08);
+    z-index:20;
+  }
+  .brand{ display:flex; align-items:center; gap:10px; min-width:0; }
+  .brand .mark{
+    width:32px; height:32px; border-radius:9px; flex:0 0 auto;
+    display:flex; align-items:center; justify-content:center;
+    background:linear-gradient(145deg, #ff6a4d, #c92a2a);
+    color:#fff7e8; font-weight:900; font-size:15px; letter-spacing:.02em;
+    box-shadow:0 4px 14px rgba(229,72,77,.35), inset 0 1px 0 rgba(255,255,255,.25);
+    font-family:"Noto Serif SC", "Songti SC", serif;
+  }
+  .brand .tt{ display:flex; flex-direction:column; line-height:1.15; min-width:0; }
+  .brand .tt strong{ font-size:15px; letter-spacing:.06em; color:#fff3d8; white-space:nowrap; }
+  .brand .tt span{ font-size:11px; color:#9aa0b4; letter-spacing:.05em; white-space:nowrap; }
+
+  .keys{
+    display:flex; align-items:center; gap:12px; flex:1 1 auto; min-width:0;
+    padding-left:6px; overflow:hidden; white-space:nowrap;
+  }
+  .keys .grp{ display:inline-flex; align-items:center; gap:4px; font-size:12px; color:#d9d6cf; }
+  .keys .grp em{ font-style:normal; color:var(--muted); margin-left:3px; }
+  .keys .sep{ width:1px; height:14px; background:rgba(255,255,255,.16); flex:0 0 auto; }
+
+  kbd.kc{
+    display:inline-flex; align-items:center; justify-content:center;
+    min-width:22px; height:22px; padding:0 5px;
+    border-radius:5px;
+    background:linear-gradient(180deg,#2b3044,#161a27);
+    border:1px solid rgba(255,255,255,.22);
+    border-bottom-width:2px;
+    color:#fbf7ee;
+    font:700 11.5px/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+    white-space:nowrap;
+  }
+
+  .actions{ display:flex; align-items:center; gap:8px; flex:0 0 auto; margin-left:auto; }
+  .actions button{
+    appearance:none; -webkit-appearance:none;
+    display:inline-flex; align-items:center; gap:6px;
+    border:1px solid var(--btn-bd);
+    background:var(--btn-bg);
+    color:#f2f0ea; cursor:pointer;
+    border-radius:999px; padding:7px 12px;
+    font-size:13px; line-height:1; letter-spacing:.02em;
+    white-space:nowrap;
+    transition:border-color .15s ease, color .15s ease, background .15s ease, transform .06s ease;
+  }
+  .actions button:hover{ border-color:rgba(255,190,85,.75); color:var(--gold-2); background:rgba(20,16,10,.78); }
+  .actions button:active{ transform:scale(.96); }
+  .actions button kbd{
+    font:700 10.5px/1 ui-monospace, "SFMono-Regular", Consolas, monospace;
+    color:var(--gold);
+    border:1px solid rgba(255,190,85,.45);
+    border-radius:4px; padding:2px 4px; background:rgba(255,190,85,.08);
+  }
+
+  #stageWrap{
+    flex:1 1 auto; min-height:0; position:relative;
+    display:flex; align-items:center; justify-content:center;
+  }
+  #stage{
+    position:relative;
+    width:min(100vw, calc((100vh - var(--hdr)) * 16 / 9));
+    width:min(100vw, calc((100dvh - var(--hdr)) * 16 / 9));
+    aspect-ratio:16 / 9;
+    background:#000;
+    overflow:hidden;
+    box-shadow:0 30px 90px rgba(0,0,0,.65), 0 0 140px rgba(229,72,77,.10);
+  }
+  #game{ position:absolute; inset:0; z-index:1; background:#000; }
+  #game ruffle-object, #game ruffle-player{
+    display:block !important; width:100% !important; height:100% !important;
+  }
+
+  /* ===== 全屏：顶部栏变成悬浮胶囊并自动淡出，舞台铺满（:fullscreen 与 .pseudo-fs 兜底共用） ===== */
+  #app:fullscreen, #app:-webkit-full-screen, #app.pseudo-fs{ background:#000; }
+  #app.pseudo-fs{ position:fixed; inset:0; width:100vw; height:100vh; height:100dvh; z-index:9999; }
+  #app:fullscreen #topbar, #app:-webkit-full-screen #topbar, #app.pseudo-fs #topbar{
+    position:absolute; top:12px; left:50%; transform:translateX(-50%);
+    width:auto; max-width:calc(100vw - 24px); height:auto;
+    padding:6px 10px; border-radius:999px;
+    border:1px solid var(--btn-bd);
+    background:rgba(9,11,19,.72);
+    -webkit-backdrop-filter:blur(10px); backdrop-filter:blur(10px);
+    box-shadow:0 8px 30px rgba(0,0,0,.5);
+    z-index:40;
+    transition:opacity .3s ease;
+  }
+  #app:fullscreen #topbar .brand, #app:-webkit-full-screen #topbar .brand, #app.pseudo-fs #topbar .brand,
+  #app:fullscreen #topbar .keys, #app:-webkit-full-screen #topbar .keys, #app.pseudo-fs #topbar .keys{ display:none; }
+  #app:fullscreen #topbar.idle, #app:-webkit-full-screen #topbar.idle, #app.pseudo-fs #topbar.idle{ opacity:0; pointer-events:none; }
+  #app:fullscreen #stageWrap, #app:-webkit-full-screen #stageWrap, #app.pseudo-fs #stageWrap{ position:absolute; inset:0; }
+  #app:fullscreen #stage, #app:-webkit-full-screen #stage, #app.pseudo-fs #stage{
+    width:min(100vw, calc(100vh * 16 / 9));
+    width:min(100vw, calc(100dvh * 16 / 9));
+    box-shadow:none;
+  }
+
+  @media (max-width: 960px){
+    .keys{ display:none; }
+  }
+  @media (max-width: 560px){
+    .brand .tt span{ display:none; }
+    .actions{ gap:6px; }
+    .actions button{ padding:6px 9px; font-size:12px; }
+  }
+
+  /* ===== 加载层 ===== */
+  #loading{
+    position:fixed; inset:0; z-index:90;
+    display:flex; align-items:center; justify-content:center;
+    padding:24px; text-align:center;
+    background:
+      radial-gradient(900px 520px at 50% 30%, #231014 0%, rgba(7,8,12,.97) 68%),
+      #07080c;
+    transition:opacity .6s ease;
+  }
+  #loading.hide{ opacity:0; pointer-events:none; }
+  #loading .inner{ width:min(680px, 100%); display:flex; flex-direction:column; align-items:center; }
+  #loading .badges{ display:flex; gap:8px; flex-wrap:wrap; justify-content:center; margin-bottom:22px; }
+  #loading .badges span{
+    padding:5px 12px; border-radius:999px;
+    border:1px solid rgba(255,190,85,.42);
+    background:rgba(255,190,85,.07);
+    color:var(--gold-2); font-size:12px; letter-spacing:.14em;
+  }
+  #loading h1{
+    margin:0;
+    font-family:"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    font-weight:900;
+    font-size:clamp(36px, 6.4vmin, 64px);
+    letter-spacing:.14em;
+    line-height:1.1;
+    background:linear-gradient(180deg, #fff8e6 8%, #ffcf74 52%, #e58e2c 96%);
+    -webkit-background-clip:text; background-clip:text;
+    -webkit-text-fill-color:transparent; color:transparent;
+    filter:drop-shadow(0 6px 24px rgba(229,72,77,.25));
+  }
+  #loading .sub{
+    margin-top:14px; color:#ffd9a0;
+    font-size:clamp(12px, 2.1vmin, 15px); letter-spacing:.24em;
+  }
+  #loading .bar{
+    margin-top:30px; width:min(280px, 70%); height:4px; border-radius:4px;
+    background:rgba(255,255,255,.12); overflow:hidden; position:relative;
+  }
+  #loading .bar i{
+    position:absolute; top:0; left:-45%; width:45%; height:100%; border-radius:4px;
+    background:linear-gradient(90deg, rgba(255,190,85,0), #ffcf74, rgba(255,190,85,0));
+    animation:slide 1.25s ease-in-out infinite;
+  }
+  @keyframes slide{ 0%{ left:-45%; } 100%{ left:100%; } }
+  #loading .status{ margin:16px 0 0; color:#b9bdd0; font-size:13px; line-height:1.7; }
+  #loading .status small{ display:block; color:#7f8599; font-size:12px; margin-top:2px; }
+  #loading .keysrow{
+    margin-top:26px; display:flex; flex-wrap:wrap; justify-content:center; gap:10px 18px;
+    padding:14px 18px; border-radius:14px;
+    background:rgba(255,255,255,.04); border:1px solid rgba(255,255,255,.09);
+  }
+  #loading .keysrow .grp{ display:inline-flex; align-items:center; gap:4px; font-size:13px; color:#e7e3da; white-space:nowrap; }
+  #loading .keysrow .grp em{ font-style:normal; color:var(--muted); margin-left:3px; }
+  #loading .tip{ margin-top:18px; color:#8e93a8; font-size:12.5px; line-height:1.8; }
+  @media (max-height: 560px){
+    #loading .keysrow{ display:none; }
+    #loading .bar{ margin-top:20px; }
+  }
+
+  /* ===== 操作说明弹窗 ===== */
+  #help{
+    position:fixed; inset:0; z-index:95; display:none;
+    align-items:center; justify-content:center; padding:20px;
+    background:rgba(3,4,8,.74);
+    -webkit-backdrop-filter:blur(6px); backdrop-filter:blur(6px);
+  }
+  #help.show{ display:flex; }
+  #help .panel{
+    position:relative;
+    width:min(780px, 100%); max-height:min(88vh, 780px); overflow:auto;
+    padding:26px 28px 22px;
+    background:linear-gradient(180deg, #151828 0%, #0b0d15 100%);
+    border:1px solid rgba(255,190,85,.28);
+    border-radius:18px;
+    box-shadow:0 30px 90px rgba(0,0,0,.7), 0 0 0 1px rgba(0,0,0,.4);
+    -webkit-overflow-scrolling:touch;
+  }
+  #help h2{
+    margin:0 0 4px;
+    font-family:"Noto Serif SC", "Songti SC", "STSong", "SimSun", serif;
+    font-size:23px; letter-spacing:.1em; color:var(--gold-2);
+  }
+  #help .lead{ margin:0 0 18px; color:#9aa0b4; font-size:12.5px; }
+  #help .close{
+    position:absolute; top:14px; right:14px;
+    width:34px; height:34px; border-radius:50%;
+    border:1px solid rgba(255,255,255,.18); background:rgba(255,255,255,.05);
+    color:#d9d6cf; font-size:16px; line-height:1; cursor:pointer;
+  }
+  #help .close:hover{ color:var(--gold-2); border-color:rgba(255,190,85,.6); }
+  #help h3{
+    margin:20px 0 10px; padding-left:10px;
+    border-left:3px solid var(--red);
+    font-size:14px; color:#f3efe6; letter-spacing:.08em;
+  }
+  #help h3:first-of-type{ margin-top:6px; }
+  #help .rows{ display:grid; gap:8px; }
+  #help .row{
+    display:grid; grid-template-columns:152px 74px 1fr; align-items:center; gap:12px;
+    padding:9px 12px; border-radius:10px;
+    background:rgba(255,255,255,.035);
+    border:1px solid rgba(255,255,255,.06);
+    font-size:13px;
+  }
+  #help .row .keys{ display:flex; gap:4px; flex-wrap:wrap; }
+  #help .row .name{ color:var(--gold-2); font-weight:600; letter-spacing:.05em; }
+  #help .row .desc{ color:#b9bdd0; line-height:1.6; }
+  #help .row .desc b{ color:#f3efe6; font-weight:600; }
+  #help .cols{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+  #help .mini{
+    padding:10px 12px; border-radius:10px;
+    background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.06);
+    font-size:12.5px; color:#b9bdd0; line-height:1.95;
+  }
+  #help .mini .t{ color:#f3efe6; font-weight:600; margin-bottom:4px; letter-spacing:.04em; }
+  #help .mini .keys{ display:inline-flex; gap:3px; vertical-align:middle; margin:0 2px; }
+  #help p.note{ margin:16px 0 0; color:#8e93a8; font-size:12px; line-height:1.8; }
+  #help .foot{
+    margin-top:18px; display:flex; align-items:center; justify-content:space-between; gap:12px; flex-wrap:wrap;
+  }
+  #help .foot .hint{ color:#7f8599; font-size:12px; }
+  #help .foot .hint kbd{ margin:0 2px; }
+  #help .ok{
+    appearance:none; border:0; cursor:pointer;
+    padding:11px 26px; border-radius:10px;
+    background:linear-gradient(180deg, #ffcf74, #e8962e);
+    color:#1c1408; font-weight:800; font-size:14px; letter-spacing:.06em;
+    box-shadow:0 8px 22px rgba(232,150,46,.28);
+  }
+  #help .ok:hover{ filter:brightness(1.06); }
+  @media (max-width: 640px){
+    #help .panel{ padding:20px 16px 16px; }
+    #help .row{ grid-template-columns:1fr; gap:4px; }
+    #help .cols{ grid-template-columns:1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div id="app">
+
+  <!-- ===== 顶部栏：标题 + 键位提示 + 功能按钮 ===== -->
+  <header id="topbar">
+    <div class="brand">
+      <span class="mark">英</span>
+      <div class="tt">
+        <strong>英雄大作战</strong>
+        <span>V0.7 · 电脑高清版 · 无广告</span>
+      </div>
+    </div>
+    <div class="keys" aria-hidden="true">
+      <span class="grp"><kbd class="kc">W</kbd><kbd class="kc">A</kbd><kbd class="kc">S</kbd><kbd class="kc">D</kbd><em>移动</em></span>
+      <span class="sep"></span>
+      <span class="grp"><kbd class="kc">J</kbd><em>攻击</em></span>
+      <span class="grp"><kbd class="kc">K</kbd><em>跳跃</em></span>
+      <span class="grp"><kbd class="kc">L</kbd><em>防御</em></span>
+      <span class="grp"><kbd class="kc">U</kbd><em>指令</em></span>
+    </div>
+    <nav class="actions">
+      <button id="btnHelp" type="button" title="查看键位与玩法说明">操作说明 <kbd>H</kbd></button>
+      <button id="btnFs" type="button" title="切换全屏">全屏 <kbd>F</kbd></button>
+      <button id="btnRestart" type="button" title="重新载入游戏（回到主菜单）">重新载入</button>
+    </nav>
+  </header>
+
+  <!-- ===== 游戏舞台 ===== -->
+  <div id="stageWrap">
+    <main id="stage" aria-label="英雄大作战 电脑版 游戏画面">
+      <!-- 游戏画面：Ruffle 会自动接管这个 object -->
+      <div id="game">
+        <object id="gameObj" type="application/x-shockwave-flash"
+                data="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YHEdbxI7totuWIxi0VJcn91znUh"
+                width="100%" height="100%">
+          <param name="movie" value="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YHEdbxI7totuWIxi0VJcn91znUh">
+          <param name="quality" value="high">
+          <param name="bgcolor" value="#000000">
+        </object>
+      </div>
+    </main>
+  </div>
+
+  <!-- ===== 加载层 ===== -->
+  <div id="loading">
+    <div class="inner">
+      <div class="badges">
+        <span>电脑版</span><span>无广告</span><span>高画质</span>
+      </div>
+      <h1>英雄大作战</h1>
+      <div class="sub">V0.7 终极无敌版 · 电脑高清版</div>
+      <div class="bar"><i></i></div>
+      <p class="status">正在加载游戏文件（约 30 MB），请稍候…<small>首次打开需要多等一会儿，加载完后会自动进入游戏</small></p>
+      <div class="keysrow">
+        <span class="grp"><kbd class="kc">W</kbd><kbd class="kc">A</kbd><kbd class="kc">S</kbd><kbd class="kc">D</kbd><em>移动</em></span>
+        <span class="grp"><kbd class="kc">J</kbd><em>攻击</em></span>
+        <span class="grp"><kbd class="kc">K</kbd><em>跳跃</em></span>
+        <span class="grp"><kbd class="kc">L</kbd><em>防御</em></span>
+        <span class="grp"><kbd class="kc">U</kbd><em>指令</em></span>
+      </div>
+      <div class="tip">进入后先点一下游戏画面，键盘就能控制角色 · 按 <b>H</b> 看完整操作说明</div>
+    </div>
+  </div>
+
+  <!-- ===== 操作说明弹窗 ===== -->
+  <div id="help" role="dialog" aria-modal="true" aria-label="操作说明">
+    <div class="panel">
+      <button class="close" id="helpClose" type="button" aria-label="关闭">✕</button>
+      <h2>操作说明</h2>
+      <p class="lead">电脑键盘操作 · 菜单直接用鼠标点 · 已去掉广告和第三方统计 · 画质已调高</p>
+
+      <h3>玩家 1 键位（单人游戏用这套）</h3>
+      <div class="rows">
+        <div class="row">
+          <div class="keys"><kbd class="kc">W</kbd><kbd class="kc">A</kbd><kbd class="kc">S</kbd><kbd class="kc">D</kbd></div>
+          <div class="name">移动</div>
+          <div class="desc">上 / 左 / 下 / 右；<b>快速连按两次同一方向 = 奔跑</b></div>
+        </div>
+        <div class="row">
+          <div class="keys"><kbd class="kc">J</kbd></div>
+          <div class="name">攻击</div>
+          <div class="desc">连续按出连招；<b>跳起来按 J = 空中攻击</b>，<b>奔跑中按 J = 冲撞</b></div>
+        </div>
+        <div class="row">
+          <div class="keys"><kbd class="kc">K</kbd></div>
+          <div class="name">跳跃</div>
+          <div class="desc">按一下起跳，配合方向键可斜跳</div>
+        </div>
+        <div class="row">
+          <div class="keys"><kbd class="kc">L</kbd></div>
+          <div class="name">防御</div>
+          <div class="desc">按住格挡；<b>防御 + 方向 + 攻击</b> 等组合可以放技能</div>
+        </div>
+        <div class="row">
+          <div class="keys"><kbd class="kc">U</kbd></div>
+          <div class="name">指令</div>
+          <div class="desc">原版「指令」键（特殊技 / 道具指令）</div>
+        </div>
+      </div>
+
+      <h3>怎么进入战斗</h3>
+      <div class="mini">
+        主菜单点 <b>开始游戏(单机)</b> → 选 <b>故事模式</b>（闯关）/ <b>VS 模式</b>（对战）/ <b>战争模式</b>（群战）。<br>
+        VS 模式：点 <b>Player 1</b> 加入 → 可点 <b>+ Com 玩家</b> 加电脑对手 → 点 <b>下一步</b> → 在<b>游戏设定</b>里点 <b>开始作战!</b>。<br>
+        故事模式：点 <b>故事模式</b> 后选关卡直接开打。
+      </div>
+
+      <h3>快捷功能</h3>
+      <div class="cols">
+        <div class="mini">
+          <div class="t">页面快捷键</div>
+          <span class="keys"><kbd class="kc">H</kbd></span> 打开 / 关闭本说明<br>
+          <span class="keys"><kbd class="kc">F</kbd></span> 全屏 / 退出全屏（<span class="keys"><kbd class="kc">Esc</kbd></span> 也可退出全屏）<br>
+          <div class="t" style="margin-top:8px">游戏内快捷键</div>
+          <span class="keys"><kbd class="kc">Shift</kbd><kbd class="kc">P</kbd></span> 暂停 / 继续<br>
+          <span class="keys"><kbd class="kc">Shift</kbd><kbd class="kc">R</kbd></span> 重开本局<br>
+          <span class="keys"><kbd class="kc">Shift</kbd><kbd class="kc">Q</kbd></span> 退出当前局
+        </div>
+        <div class="mini">
+          <div class="t">同机多人（可选）</div>
+          玩家 2：<span class="keys"><kbd class="kc">小键盘 8</kbd><kbd class="kc">2</kbd><kbd class="kc">4</kbd><kbd class="kc">6</kbd></span> 移动，<span class="keys"><kbd class="kc">5</kbd></span> 攻击，<span class="keys"><kbd class="kc">0</kbd></span> 跳跃，<span class="keys"><kbd class="kc">+</kbd></span> 防御，<span class="keys"><kbd class="kc">-</kbd></span> 指令<br>
+          玩家 3：<span class="keys"><kbd class="kc">方向键</kbd></span> 移动，<span class="keys"><kbd class="kc">O</kbd></span> 攻击，<span class="keys"><kbd class="kc">P</kbd></span> 跳跃，<span class="keys"><kbd class="kc">;</kbd></span> 防御，<span class="keys"><kbd class="kc">'</kbd></span> 指令
+        </div>
+      </div>
+
+      <h3>改键 / 画质 / 没反应怎么办</h3>
+      <div class="mini">
+        改键：游戏主菜单点 <b>按键设定</b> 自己改（点 <b>确定</b> 保存，<b>重设</b> 恢复默认）。<br>
+        画质：进入战斗前在 <b>游戏设定</b> 里把 <b>屏幕像素</b> 选成 <b>高</b>，并勾选 <b>图像去锯齿化</b>（画面更细腻）；本页已开启高质量渲染。<br>
+        没反应：用鼠标<b>点一下游戏画面</b> 聚焦后键盘即可生效；全屏下移动鼠标，顶部按钮会重新出现。
+      </div>
+
+      <p class="note">已去掉原版右侧带「Skip」的弹窗广告、底部推广横幅，以及结算时连不上就一直卡住的第三方统计上报（现改为本地结算，打完能正常点「游戏再开 / 返回游戏选单」）。游戏文字已转为简体中文。游戏原作《英雄大作战 V0.7》版权归原作者 Marti Wong 所有，本页仅供个人怀旧游玩。</p>
+
+      <div class="foot">
+        <span class="hint"><kbd class="kc">Esc</kbd> 或 <kbd class="kc">H</kbd> 关闭本窗口</span>
+        <button class="ok" id="helpOk" type="button">知道了，开始玩</button>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+/* ===== Ruffle 配置（必须在加载 ruffle.js 之前设置） ===== */
+(function(){
+  var SWF_URL = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/YHEdbxI7totuWIxi0VJcn91znUh';
+  var VER_URL = 'https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/C2AAbm2MboH2oWxM0jHcpQyAnkc';
+
+  window.RufflePlayer = window.RufflePlayer || {};
+  var cfg = {
+    autoplay: 'on',
+    unmuteOverlay: 'hidden',
+    letterbox: 'on',
+    backgroundColor: '#000000',
+    quality: 'high',
+    menu: false,
+    openUrlMode: 'deny',
+    allowScriptAccess: false,
+    deviceFontRenderer: 'canvas',
+    urlRewriteRules: [
+      ['http://www.herofighter.com/ver.txt', VER_URL],
+      ['https://www.herofighter.com/ver.txt', VER_URL]
+    ]
+  };
+  /* 注意：Ruffle 0.8 的 WebGL 渲染后端不支持 BitmapData.draw（本游戏大量使用该接口，会黑屏），必须走默认/Canvas 渲染管线 */
+  window.RufflePlayer.config = cfg;
+
+  /* jsDelivr 加载失败时回退到 cdnjs */
+  window.__loadRuffleFallback = function(){
+    if (window.__ruffleFallbackLoaded) return;
+    window.__ruffleFallbackLoaded = true;
+    var s = document.createElement('script');
+    s.src = 'https://cdnjs.cloudflare.com/ajax/libs/ruffle-rs/0.8.0/ruffle.js';
+    document.head.appendChild(s);
+  };
+})();
+</script>
+<script src="https://fastly.jsdelivr.net/npm/@ruffle-rs/ruffle@0.8.0/ruffle.js" onerror="window.__loadRuffleFallback()"></script>
+
+<script>
+(function(){
+  'use strict';
+
+  var appEl = document.getElementById('app');
+  var stageEl = document.getElementById('stage');
+  var loading = document.getElementById('loading');
+  var help = document.getElementById('help');
+  var topbar = document.getElementById('topbar');
+  var btnFs = document.getElementById('btnFs');
+
+  function getEl(){
+    return document.querySelector('ruffle-object') || document.querySelector('ruffle-player');
+  }
+
+  /* ===== 焦点：让键盘输入进到游戏里 ===== */
+  function focusGame(){
+    var el = getEl();
+    if (el && el.focus){
+      try { el.focus({ preventScroll: true }); }
+      catch (e) { try { el.focus(); } catch (e2) {} }
+    }
+  }
+
+  /* ===== 加载层 ===== */
+  var loadingHidden = false;
+  function hideLoading(){
+    if (loadingHidden || !loading) return;
+    loadingHidden = true;
+    loading.classList.add('hide');
+    setTimeout(function(){ if (loading) loading.style.display = 'none'; }, 700);
+    focusGame();
+  }
+  var bound = false;
+  var timer = setInterval(function(){
+    var el = getEl();
+    if (el && !bound){
+      bound = true;
+      el.addEventListener('loadedmetadata', hideLoading);
+      el.addEventListener('loadeddata', hideLoading);
+      clearInterval(timer);
+    }
+  }, 150);
+  setTimeout(hideLoading, 120000); // 兜底
+
+  /* ===== 说明弹窗 ===== */
+  function openHelp(){
+    help.classList.add('show');
+  }
+  function closeHelp(){
+    if (!help.classList.contains('show')) return;
+    help.classList.remove('show');
+    focusGame();
+  }
+  document.getElementById('btnHelp').addEventListener('click', function(){ openHelp(); });
+  document.getElementById('helpClose').addEventListener('click', function(){ closeHelp(); });
+  document.getElementById('helpOk').addEventListener('click', function(){ closeHelp(); });
+  help.addEventListener('click', function(e){ if (e.target === help) closeHelp(); });
+
+  /* ===== 重新载入（回到主菜单） ===== */
+  document.getElementById('btnRestart').addEventListener('click', function(){
+    window.location.reload();
+  });
+
+  /* ===== 全屏（对整个 #app 全屏，顶部栏变为悬浮胶囊；系统全屏被拒时退化为页面内铺满） ===== */
+  function isNativeFs(){
+    return !!(document.fullscreenElement || document.webkitFullscreenElement);
+  }
+  function isPseudoFs(){
+    return appEl.classList.contains('pseudo-fs');
+  }
+  function isFullscreen(){
+    return isNativeFs() || isPseudoFs();
+  }
+  function updateFsLabel(){
+    btnFs.innerHTML = (isFullscreen() ? '退出全屏' : '全屏') + ' <kbd>F</kbd>';
+  }
+  function enablePseudoFs(){
+    appEl.classList.add('pseudo-fs');
+    updateFsLabel();
+    pokeTopbar();
+    setTimeout(focusGame, 60);
+  }
+  function disablePseudoFs(){
+    if (!isPseudoFs()) return;
+    appEl.classList.remove('pseudo-fs');
+    topbar.classList.remove('idle');
+    updateFsLabel();
+    setTimeout(focusGame, 60);
+  }
+  function toggleFullscreen(){
+    try{
+      if (isPseudoFs()){ disablePseudoFs(); return; }
+      if (!isNativeFs()){
+        var req = appEl.requestFullscreen || appEl.webkitRequestFullscreen;
+        if (req){
+          var p = req.call(appEl);
+          if (p && p.catch) p.catch(function(){ enablePseudoFs(); });
+          else if (!p) enablePseudoFs();
+        } else {
+          enablePseudoFs();
+        }
+      } else {
+        var ex = document.exitFullscreen || document.webkitExitFullscreen;
+        if (ex) ex.call(document);
+      }
+    }catch(e){ enablePseudoFs(); }
+    setTimeout(focusGame, 60);
+  }
+  btnFs.addEventListener('click', toggleFullscreen);
+  document.addEventListener('fullscreenchange', function(){
+    if (isNativeFs()) appEl.classList.remove('pseudo-fs');
+    updateFsLabel();
+    pokeTopbar();
+    setTimeout(focusGame, 60);
+  });
+  document.addEventListener('webkitfullscreenchange', function(){
+    if (isNativeFs()) appEl.classList.remove('pseudo-fs');
+    updateFsLabel();
+    pokeTopbar();
+    setTimeout(focusGame, 60);
+  });
+
+  /* ===== 全屏时顶部栏自动淡出（鼠标一动就回来） ===== */
+  var idleTimer = 0;
+  function pokeTopbar(){
+    topbar.classList.remove('idle');
+    if (idleTimer) clearTimeout(idleTimer);
+    if (isFullscreen()){
+      idleTimer = setTimeout(function(){ topbar.classList.add('idle'); }, 2800);
+    }
+  }
+  appEl.addEventListener('mousemove', pokeTopbar);
+  appEl.addEventListener('pointerdown', pokeTopbar);
+  document.addEventListener('keydown', function(){ if (isFullscreen()) pokeTopbar(); }, true);
+
+  /* ===== 点画面任意位置确保键盘聚焦 ===== */
+  stageEl.addEventListener('pointerdown', function(e){
+    if (e.target && e.target.closest && e.target.closest('#topbar')) return;
+    focusGame();
+  });
+  appEl.addEventListener('contextmenu', function(e){ e.preventDefault(); });
+
+  /* ===== 页面快捷键：H 说明 / F 全屏 / Esc 关闭说明 ===== */
+  window.addEventListener('keydown', function(e){
+    var helpOpen = help.classList.contains('show');
+    if (e.key === 'Escape'){
+      if (helpOpen){ closeHelp(); return; }
+      if (isPseudoFs()){ disablePseudoFs(); return; }
+      return;
+    }
+    if (helpOpen) return;
+    if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
+    if (e.code === 'KeyH'){
+      e.preventDefault();
+      openHelp();
+    } else if (e.code === 'KeyF'){
+      e.preventDefault();
+      toggleFullscreen();
+    }
+  }, false);
+
+  /* 页面切回来时把焦点还给游戏 */
+  document.addEventListener('visibilitychange', function(){
+    if (!document.hidden && !help.classList.contains('show')) setTimeout(focusGame, 50);
+  });
+  window.addEventListener('load', function(){ setTimeout(focusGame, 100); });
+})();
+</script>
+</body>
+</html>

@@ -138,6 +138,9 @@
     drawonline: {
       label: '单人最高分', unit: '分', better: 'high', kind: 'unsupported'
     },
+    herofighter: {
+      label: '最高得分', unit: '分', better: 'high', kind: 'unsupported'
+    },
     drawguess: {
       label: '最高得分', unit: '分', better: 'high', kind: 'watch', min: 1, max: 9999999, debounce: 1000,
       watch: function (ctx, st) {
@@ -1025,8 +1028,8 @@
     var sp = SPECS[slug];
     if (!sp) return;
     if (sp.kind === 'unsupported') {
-      var note = stateBox('🔗', '这款是外部联机应用',
-        '分数保存在它自己的页面里，网站暂时读不到，所以没法自动上榜。其余 18 款游戏都已支持自动上榜。');
+      var note = stateBox('🔗', '这款游戏的成绩暂时读不到',
+        '成绩保存在游戏自己的页面里，网站暂时读不到，所以没法自动上榜。其余游戏都已支持自动上榜。');
       $board.appendChild(note);
       return;
     }

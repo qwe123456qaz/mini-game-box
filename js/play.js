@@ -7,7 +7,7 @@
   var BASE_URL = document.baseURI || location.href;
 
   // 每个游戏 index.html 的实际大小（字节，线上 LF 格式）；加载进度只按真实接收字节计算
-  var HTML_BYTES = { chifeng: 12051100, drawguess: 538184, drawonline: 1071, gomoku: 182700, kof: 125150, liars: 9320445, luhuoling: 105263, mahjong: 1651002, moying: 2590769, nightshift: 107714, race: 1099475, shenzhou: 14072483, siji: 433676, ski: 90276, slingshot: 856601, sqgta: 10396406, trap: 437570, watermelon: 1431867, wuyiba: 78511 };
+  var HTML_BYTES = { chifeng: 12051100, drawguess: 538184, drawonline: 1071, gomoku: 182700, herofighter: 28013, kof: 125150, liars: 9320445, luhuoling: 105263, mahjong: 1651002, moying: 2590769, nightshift: 107714, race: 1099475, shenzhou: 14072483, siji: 433676, ski: 90276, slingshot: 856601, sqgta: 10396406, trap: 437570, watermelon: 1431867, wuyiba: 78511 };
   // 按屏幕方向提供独立页面的游戏：横屏/竖屏各自一份 HTML，进度按实际下载的那份精确计算
   var HTML_BYTES_VARIANT = { watermelon: { desktop: 1431867, mobile: 1435198 } };
   // 带独立资源文件的游戏：每个资源的精确字节数（用于真实总进度，不估算）
@@ -22,7 +22,7 @@
   var ASSET_VER_OVERRIDE = {};
   var LEGACY_MEDIA_CACHE = 'mgb-media-v1';
   // 镜像线路固定到本次发布标签，避免 jsDelivr 分支缓存滞后拿到旧版页面；每次发版同步提升 CDN_REF 并推送同名 tag
-  var CDN_REF = 'site-v60';
+  var CDN_REF = 'site-v62';
   var CDN_ROOT = 'https://gcore.jsdelivr.net/gh/qwe123456qaz/mini-game-box@' + CDN_REF + '/';
   // 资源镜像池：10 个 jsDelivr 边缘/加速域名分流并发下载（每个独立连接），每个资源从不同域名起步，失败时顺延切换；raw 只做最后兜底
   var MIRROR_HOSTS = [

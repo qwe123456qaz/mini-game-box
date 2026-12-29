@@ -182,4 +182,13 @@ window.GAMES = [
     badge: '新',
     accent: '#e0432f',
   },
+  {
+    slug: 'herofighter',
+    title: '英雄大作战 · 电脑高清版',
+    desc: '经典 Flash 横版格斗《英雄大作战》V0.7 终极无敌版：故事模式、VS 对战与战争群战，支持同机多人；电脑键盘操作，已去除广告。',
+    cats: ['action'],
+    tags: ['Flash经典', '横版格斗', '电脑版'],
+    badge: '新',
+    accent: '#b42318',
+  },
 ];
