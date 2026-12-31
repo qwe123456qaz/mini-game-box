@@ -13,6 +13,7 @@
   var status = { state: 'idle', text: '' };
   var statusSubs = [];
   var bound = false;
+  var active = false;
 
   function base() { return String(cfg.url || '').replace(/\/+$/, ''); }
   function hasOwn(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
@@ -40,6 +41,26 @@
   function metaKey(uid) { return 'xd_sync_meta_v1:' + uid; }
   function loadMeta(uid) { try { var m = JSON.parse(localStorage.getItem(metaKey(uid)) || '{}'); return (m && typeof m === 'object') ? m : {}; } catch (e) { return {}; } }
   function saveMeta(uid) { try { localStorage.setItem(metaKey(uid), JSON.stringify(meta)); } catch (e) { /* ignore */ } }
+  // 《赤锋行动》存档保护：同一账号里本地与云端进度不同时，保留进度更高的一份，避免新设备/慢加载写出的初始存档反盖旧存档
+  function redlineProgress(val) {
+    try {
+      var o = JSON.parse(val);
+      if (!o || typeof o !== 'object') return null;
+      return {
+        best: Number(o.best || o.high || 0) || 0,
+        stage: Number(o.stage || 0) || 0,
+        wins: Number(o.wins || 0) || 0
+      };
+    } catch (e) { return null; }
+  }
+  function pickRedline(lval, rval) {
+    var l = redlineProgress(lval), r = redlineProgress(rval);
+    if (!l || !r) return null;
+    if (l.best !== r.best) return l.best > r.best ? 'local' : 'remote';
+    if (l.stage !== r.stage) return l.stage > r.stage ? 'local' : 'remote';
+    if (l.wins !== r.wins) return l.wins > r.wins ? 'local' : 'remote';
+    return null;
+  }
   function setStatus(st, text) {
     status = { state: st, text: text };
     statusSubs.slice().forEach(function (f) { try { f(status); } catch (e) { /* ignore */ } });
@@ -51,13 +72,21 @@
       if (!sess || !sess.access_token) throw new Error('未登录');
       var h = { 'apikey': cfg.anonKey, 'Authorization': 'Bearer ' + sess.access_token, 'Content-Type': 'application/json' };
       if (prefer) h['Prefer'] = prefer;
-      return fetch(base() + '/rest/v1/' + path, { method: method, headers: h, body: body != null ? JSON.stringify(body) : undefined });
-    }).then(function (r) {
-      if (r.status === 401 && !retried) {
-        return auth.refresh().then(function (s) { if (!s) throw new Error('登录已过期，请重新登录'); return api(method, path, body, prefer, true); });
-      }
-      if (!r.ok) return r.text().then(function (t) { throw new Error('REST ' + r.status + ' ' + String(t).slice(0, 160)); });
-      return r;
+      var ctrl = (typeof AbortController !== 'undefined') ? new AbortController() : null;
+      var timer = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (e) { } }, 12000) : null;
+      var init = { method: method, headers: h, body: body != null ? JSON.stringify(body) : undefined };
+      if (ctrl) init.signal = ctrl.signal;
+      return fetch(base() + '/rest/v1/' + path, init).then(function (r) {
+        if (timer) clearTimeout(timer);
+        if (r.status === 401 && !retried) {
+          return auth.refresh().then(function (s) { if (!s) throw new Error('登录已过期，请重新登录'); return api(method, path, body, prefer, true); });
+        }
+        if (!r.ok) return r.text().then(function (t) { throw new Error('REST ' + r.status + ' ' + String(t).slice(0, 160)); });
+        return r;
+      }, function (err) {
+        if (timer) clearTimeout(timer);
+        throw err;
+      });
     });
   }
 
@@ -97,10 +126,11 @@
             try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
             meta[slot] = fnv(rval); metaDirty = true; return;
           }
-          if (meta[slot] !== undefined && meta[slot] === fnv(lval)) { // 本机没动过 → 云端更新，采用云端
+          var winner = slot === 'redline/operation-v1' ? pickRedline(lval, rval) : null;
+          if (winner === 'remote' || (winner === null && meta[slot] !== undefined && meta[slot] === fnv(lval))) { // 云端进度更高或本机没动过 → 采用云端
             try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
             meta[slot] = fnv(rval); metaDirty = true;
-          } else { // 本机改过（或首次同步）→ 以本机为准，上传
+          } else { // 本机进度更高，或本机改过/首次同步 → 上传本机
             pushObj[slot] = lval; pushCount++; meta[slot] = fnv(lval); metaDirty = true;
           }
         });
@@ -114,11 +144,13 @@
         });
 
         if (metaDirty) saveMeta(uid);
+        active = true;
         if (!pushCount) { last = snapshot(); setStatus('ok', '存档已同步'); return true; }
         setStatus('syncing', '上传本机存档…');
         return pushChunks(uid, pushObj).then(function () { last = snapshot(); saveMeta(uid); setStatus('ok', '存档已同步'); return true; });
       });
     }).catch(function (e) {
+      active = false;
       console.warn('[save-sync] prepare 失败：', e);
       setStatus('err', '存档没同步上（先用本机存档）');
       return false;
@@ -126,6 +158,7 @@
   }
 
   function tick() {
+    if (!active) return;
     var sess = auth.session();
     if (!sess || busy) return;
     var cur = snapshot();
@@ -161,7 +194,7 @@
       document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') { try { tick(); } catch (e) { /* ignore */ } } });
     }
   }
-  function stop() { if (timer) { clearInterval(timer); timer = null; } }
+  function stop() { active = false; if (timer) { clearInterval(timer); timer = null; } }
 
   window.XD = window.XD || {};
   window.XD.Sync = {

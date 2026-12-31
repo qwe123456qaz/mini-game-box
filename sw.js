@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v64 更新《Q弹水果合成》电脑/手机版）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v65 云存档同步保护修复）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
