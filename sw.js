@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v65 云存档同步保护修复）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v66 更新《赤锋行动》特效与操作体验）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -26,7 +26,8 @@ var MEDIA_INVALIDATIONS = {
   'games-20261228-v58': ['games/chifeng/index.html'],
   'games-20261228-v59': ['games/chifeng/index.html'],
   'games-20261229-v60': ['games/chifeng/index.html'],
-  'games-20261229-v64': ['games/watermelon/index.html', 'games/watermelon/desktop.html', 'games/watermelon/mobile.html']
+  'games-20261229-v64': ['games/watermelon/index.html', 'games/watermelon/desktop.html', 'games/watermelon/mobile.html'],
+  'games-20270101-v66': ['games/chifeng/index.html']
 };
 
 // 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删
