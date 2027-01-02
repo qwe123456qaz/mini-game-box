@@ -340,6 +340,15 @@
     game2048: {
       label: '最高分', unit: '分', better: 'high', kind: 'stored', min: 1, max: 99999999,
       read: function () { return numOrNull(readLS('game2048-best-v1')); }
+    },
+    rubberband: {
+      label: '最快爆开', unit: '', better: 'low', kind: 'stored', time: 'sec', min: 200, max: 12000,
+      read: function () {
+        var o = readJSON('xigua-bandi-v2');
+        var t = o ? numOrNull(o.bestTime) : null;
+        if (t === null || t <= 0) return null;
+        return Math.round(t * 1000);
+      }
     }
   };
 

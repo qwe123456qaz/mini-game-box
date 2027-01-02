@@ -2,6 +2,7 @@
 // 约定：xd_ 开头的键是站内自用（登录态、最近在玩、同步指纹），不同步；其余键全部视为游戏存档。
 // 《赤锋行动》的 redline/sortie-v1 是当前浏览器临时对局暂存（开发说明也明确只在当前浏览器保留），不上传云端，避免跨设备续战串档或频繁写入。
 // 《2048游戏》的 game2048-best-v1 只保留更高分，避免旧设备较低的最高分覆盖云端更高成绩。
+// 《套皮筋爆西瓜》的 xigua-bandi-v2 合并已爆开水果并取更短用时，避免旧进度覆盖云端记录。
 // 流程：进游戏前 prepare() 拉云端并做合并（本机没动过的键以云端为准，本机新改的键上传）→ 游戏运行中每 1.4 秒对比一次，有变化就上传/删除。
 (function () {
   var PREFIX = 'xd_';
@@ -69,6 +70,49 @@
     if (!isFinite(l) || !isFinite(r) || l === r) return null;
     return l > r ? 'local' : 'remote';
   }
+  // 《套皮筋爆西瓜》存档归一化：保留已爆开水果、每种水果最快用时与全局最快用时
+  function xiguaNorm(val) {
+    var o;
+    try { o = JSON.parse(val); } catch (e) { return null; }
+    if (!o || typeof o !== 'object' || Array.isArray(o)) return null;
+    var done = {}, times = {};
+    if (o.done && typeof o.done === 'object' && !Array.isArray(o.done)) {
+      Object.keys(o.done).forEach(function (k) { if (o.done[k]) done[k] = true; });
+    }
+    if (!Object.keys(done).length && typeof o.bestCleared === 'number' && isFinite(o.bestCleared)) {
+      var n = Math.max(0, Math.min(4, Math.floor(o.bestCleared)));
+      ['orange', 'apple', 'watermelon', 'pumpkin'].slice(0, n).forEach(function (id) { done[id] = true; });
+    }
+    if (o.bestTimes && typeof o.bestTimes === 'object' && !Array.isArray(o.bestTimes)) {
+      Object.keys(o.bestTimes).forEach(function (k) {
+        var t = Number(o.bestTimes[k]);
+        if (isFinite(t) && t > 0) times[k] = Math.round(t * 100) / 100;
+      });
+    }
+    var out = { done: {}, bestTimes: {} };
+    Object.keys(done).sort().forEach(function (k) { out.done[k] = true; });
+    Object.keys(times).sort().forEach(function (k) { out.bestTimes[k] = times[k]; });
+    var bt = Number(o.bestTime);
+    if (o.bestTime !== null && isFinite(bt) && bt > 0) out.bestTime = Math.round(bt * 100) / 100;
+    return out;
+  }
+  function mergeXigua(lval, rval) {
+    var l = xiguaNorm(lval), r = xiguaNorm(rval);
+    if (!l || !r) return null;
+    var done = {}, times = {}, bt = null;
+    [l, r].forEach(function (o) {
+      Object.keys(o.done).forEach(function (k) { done[k] = true; });
+      Object.keys(o.bestTimes).forEach(function (k) {
+        if (times[k] === undefined || o.bestTimes[k] < times[k]) times[k] = o.bestTimes[k];
+      });
+      if (typeof o.bestTime === 'number' && (bt === null || o.bestTime < bt)) bt = o.bestTime;
+    });
+    var out = { done: {}, bestTimes: {} };
+    Object.keys(done).sort().forEach(function (k) { out.done[k] = true; });
+    Object.keys(times).sort().forEach(function (k) { out.bestTimes[k] = times[k]; });
+    if (bt !== null) out.bestTime = bt;
+    return JSON.stringify(out);
+  }
   function setStatus(st, text) {
     status = { state: st, text: text };
     statusSubs.slice().forEach(function (f) { try { f(status); } catch (e) { /* ignore */ } });
@@ -135,9 +179,20 @@
             meta[slot] = fnv(rval); metaDirty = true; return;
           }
           var winner = slot === 'redline/operation-v1' ? pickRedline(lval, rval) : (slot === 'game2048-best-v1' ? pickNumberMax(lval, rval) : null);
+          var mergedVal = null;
+          if (slot === 'xigua-bandi-v2') {
+            var mx = mergeXigua(lval, rval);
+            if (mx === null) winner = null;
+            else if (mx === rval) winner = 'remote';
+            else if (mx === lval) winner = 'local';
+            else { winner = 'merged'; mergedVal = mx; }
+          }
           if (winner === 'remote' || (winner === null && meta[slot] !== undefined && meta[slot] === fnv(lval))) { // 云端进度更高或本机没动过 → 采用云端
             try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
             meta[slot] = fnv(rval); metaDirty = true;
+          } else if (winner === 'merged') { // 两边各有进度 → 合并后同时更新本机与云端
+            try { localStorage.setItem(slot, mergedVal); } catch (e) { /* ignore */ }
+            pushObj[slot] = mergedVal; pushCount++; meta[slot] = fnv(mergedVal); metaDirty = true;
           } else { // 本机进度更高，或本机改过/首次同步 → 上传本机
             pushObj[slot] = lval; pushCount++; meta[slot] = fnv(lval); metaDirty = true;
           }
