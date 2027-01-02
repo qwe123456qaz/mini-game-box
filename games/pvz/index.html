@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
 <meta charset="utf-8">
-<!-- pvz-site-ver:site-v73 -->
+<!-- pvz-site-ver:site-v74 -->
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>植物大战僵尸 · 冒险闯关 · 双人联机 · 无尽模式</title>
 <style>*{box-sizing:border-box;user-select:none;-webkit-tap-highlight-color:transparent}
@@ -1696,6 +1696,7 @@ const LawnView = (() => {
    mode='duel';map=0;asHost='p';
    if(location.protocol==='file:'){
     panel('file','<div class="network standalone"><h1>我是僵尸 · 双人联机</h1><div class="netsteps"><h2>房主开房</h2><p>双击游戏旁边的「启动双人联机.cmd」。浏览器会打开联机大厅，选择阵营和场地，再点「创建房间」。对局中保留启动窗口。</p><h2>朋友加入</h2><p>连接同一局域网，用另一台电脑或手机扫描房间二维码，或打开房主分享的链接。双方选卡、布阵并点准备后自动开战。</p></div><div class="quick"><a class="big" href="http://127.0.0.1:8765/#duel">已启动，进入联机大厅</a></div><p class="notice">只拿到单文件时，请先解压带启动器的完整游戏包。</p></div>');
+   }else if(location.port!=='8765'){ panel('download','<div class="network standalone"><h1>我是僵尸 · 双人联机</h1><div class="netsteps"><h2>下载 Windows 联机包</h2><p>站内网页不能运行联机服务。请下载完整联机包，在 Windows 电脑解压后双击「启动双人联机.cmd」，浏览器会自动打开联机大厅。</p><h2>邀请朋友加入</h2><p>房主选择阵营和场地创建房间，把二维码或邀请链接发给同一局域网的朋友；朋友用手机或电脑浏览器打开链接即可加入，无需下载游戏包。</p></div><div class="quick"><a class="big" href="https://github.com/qwe123456qaz/mini-game-box/releases/download/pvz-win64-v1/pvz-windows-multiplayer-v1.zip" target="_blank" rel="noopener">下载 Windows 联机包（约 39 MB）</a></div><p class="notice">联机对局由房主电脑主持，双方需在同一局域网；冒险闯关与无尽模式可直接在站内游玩。</p><div class="quick">'+button('home','返回主菜单','pick')+'</div></div>');
    }else duelPicker();
  }
  function waiting(){
