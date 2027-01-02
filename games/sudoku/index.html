@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+<meta charset="UTF-8">
+<!-- sudoku-site-ver:site-v72 -->
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#efe8d9">
+<title>数独 · 九宫格</title>
+<script>
+(function () {
+  try {
+    var p = JSON.parse(localStorage.getItem('sudoku_v1_pref') || '{}');
+    var d = (typeof p.dark === 'boolean') ? p.dark : window.matchMedia('(prefers-color-scheme: dark)').matches;
+    document.documentElement.dataset.theme = d ? 'dark' : 'light';
+  } catch (e) { document.documentElement.dataset.theme = 'light'; }
+})();
+</script>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23c24a2c'/%3E%3Cg fill='%23fdf6e8'%3E%3Crect x='13' y='13' width='10' height='10' rx='2.5'/%3E%3Crect x='27' y='13' width='10' height='10' rx='2.5'/%3E%3Crect x='41' y='27' width='10' height='10' rx='2.5'/%3E%3Crect x='13' y='41' width='10' height='10' rx='2.5'/%3E%3Crect x='27' y='41' width='10' height='10' rx='2.5'/%3E%3Crect x='41' y='41' width='10' height='10' rx='2.5'/%3E%3C/g%3E%3C/svg%3E">
+<style>
+/* ============ Base & Theme ============ */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; padding: 0; }
+html { -webkit-text-size-adjust: 100%; }
+:root {
+  --font-ui: "Noto Sans SC", -apple-system, BlinkMacSystemFont, "PingFang SC", "HarmonyOS Sans SC", "MiSans", "Microsoft YaHei", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun", Georgia, serif;
+  --font-print: "Times New Roman", "Noto Serif SC", "Songti SC", "SimSun", Georgia, serif;
+  --bg: #efe8d9;
+  --bg-a: #f8f3e8;
+  --bg-b: #e5dbc6;
+  --ink: #2a3447;
+  --ink-2: #5f6b80;
+  --ink-3: #939bad;
+  --line: #d8cfbc;
+  --line-strong: #33425b;
+  --cell: #fdfbf5;
+  --sel: #ffd97a;
+  --peer: #f3ecda;
+  --same: #ffe9b3;
+  --user: #1c5fc7;
+  --hint: #0e8a6b;
+  --err: #d14335;
+  --err-bg: #fbe4de;
+  --accent: #c24a2c;
+  --accent-deep: #a63a1f;
+  --panel: rgba(253, 250, 243, .84);
+  --key-bg: #fbf8f1;
+  --key-border: rgba(42, 52, 71, .14);
+  --shadow-lg: 0 30px 70px -30px rgba(54, 42, 20, .40), 0 4px 14px rgba(54, 42, 20, .07);
+  --shadow-sm: 0 1px 2px rgba(54, 42, 20, .08);
+  --veil: rgba(248, 243, 232, .72);
+  --toast-bg: #2b3447;
+  --toast-ink: #fbf6ea;
+  --dlg-bg: #fdfaf3;
+  --switch-off: #d5ccba;
+  --focus: #2f6fc4;
+  --key-top: rgba(255, 255, 255, .75);
+}
+:root[data-theme="dark"] {
+  --bg: #10141d;
+  --bg-a: #161c29;
+  --bg-b: #0c0f16;
+  --ink: #ebe4d4;
+  --ink-2: #a6afc0;
+  --ink-3: #6c778c;
+  --line: #2b3445;
+  --line-strong: #7f90ad;
+  --cell: #19202e;
+  --sel: #614c1c;
+  --peer: #222b3d;
+  --same: #3d3620;
+  --user: #82b4ff;
+  --hint: #5fd6b4;
+  --err: #ff8072;
+  --err-bg: #422423;
+  --accent: #df7252;
+  --accent-deep: #f08a6b;
+  --panel: rgba(22, 28, 41, .82);
+  --key-bg: #1c2434;
+  --key-border: rgba(235, 228, 212, .12);
+  --shadow-lg: 0 30px 80px -30px rgba(0, 0, 0, .8), 0 4px 16px rgba(0, 0, 0, .35);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, .35);
+  --veil: rgba(16, 20, 29, .74);
+  --toast-bg: #efe7d6;
+  --toast-ink: #1d2433;
+  --dlg-bg: #1a2231;
+  --switch-off: #394256;
+  --focus: #82b4ff;
+  --key-top: rgba(255, 255, 255, .05);
+}
+body {
+  min-height: 100vh;
+  min-height: 100dvh;
+  font-family: var(--font-ui);
+  color: var(--ink);
+  background:
+    radial-gradient(1100px 700px at 8% -12%, rgba(255, 255, 255, .55), transparent 60%),
+    radial-gradient(900px 600px at 108% 112%, rgba(194, 74, 44, .10), transparent 62%),
+    linear-gradient(160deg, var(--bg-a), var(--bg) 45%, var(--bg-b));
+  -webkit-font-smoothing: antialiased;
+  transition: background .3s, color .3s;
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(1100px 700px at 8% -12%, rgba(130, 160, 255, .07), transparent 60%),
+    radial-gradient(900px 600px at 108% 112%, rgba(223, 114, 82, .10), transparent 62%),
+    linear-gradient(160deg, var(--bg-a), var(--bg) 45%, var(--bg-b));
+}
+::selection { background: var(--sel); color: var(--ink); }
+button { font-family: inherit; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+[hidden] { display: none !important; }
+
+/* ============ Layout ============ */
+.app {
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 20px clamp(14px, 3vw, 32px) 28px;
+  padding-top: max(20px, env(safe-area-inset-top));
+}
+.topbar {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 2px 2px 20px;
+  flex-wrap: wrap;
+}
+.brand { display: flex; align-items: center; gap: 12px; margin-right: auto; }
+.logo {
+  width: 42px; height: 42px; flex: none;
+  border-radius: 12px;
+  background: var(--accent);
+  display: grid; place-items: center;
+  box-shadow: 0 8px 16px -8px rgba(194, 74, 44, .65);
+}
+.logo svg { width: 27px; height: 27px; display: block; }
+.brand-text { display: flex; flex-direction: column; line-height: 1; }
+.brand-text h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 27px;
+  letter-spacing: .1em;
+  color: var(--ink);
+}
+.brand-sub {
+  margin-top: 5px;
+  font-size: 9px;
+  font-weight: 600;
+  letter-spacing: .36em;
+  color: var(--ink-3);
+}
+.tabs {
+  display: flex; gap: 3px;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--key-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-sm);
+}
+.tab {
+  appearance: none; border: 0; background: transparent;
+  font-size: 14px; font-weight: 500; color: var(--ink-2);
+  padding: 8px 17px; border-radius: 999px; cursor: pointer;
+  transition: color .2s, background .2s;
+  white-space: nowrap;
+}
+.tab:hover { color: var(--ink); }
+.tab.active { background: var(--ink); color: var(--bg-a); font-weight: 700; }
+:root[data-theme="dark"] .tab.active { background: #ebe4d4; color: #10141d; }
+.top-actions { display: flex; align-items: center; gap: 8px; }
+.btn-new {
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 38px; padding: 0 15px;
+  border-radius: 999px;
+  border: 1px solid var(--key-border);
+  background: var(--key-bg);
+  color: var(--ink);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  box-shadow: var(--shadow-sm);
+  transition: border-color .2s, color .2s, transform .1s;
+}
+.btn-new:hover { border-color: var(--accent); color: var(--accent); }
+.btn-new:active { transform: scale(.97); }
+.btn-new svg { width: 15px; height: 15px; }
+.icon-btn {
+  width: 38px; height: 38px; flex: none;
+  border-radius: 50%;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--ink-2);
+  display: inline-flex; align-items: center; justify-content: center;
+  cursor: pointer;
+  transition: background .2s, color .2s, border-color .2s;
+}
+.icon-btn svg { width: 19px; height: 19px; }
+.icon-btn:hover { background: var(--panel); color: var(--ink); }
+.icon-btn.ring { border-color: var(--key-border); background: var(--key-bg); box-shadow: var(--shadow-sm); }
+.icon-btn.ring:hover { border-color: var(--accent); color: var(--accent); }
+
+.stage {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 316px;
+  gap: 32px;
+  align-items: start;
+  width: 100%;
+}
+.play { width: 100%; }
+.board-wrap { position: relative; width: 100%; }
+
+/* ============ Board ============ */
+.board {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  grid-template-rows: repeat(9, 1fr);
+  width: 100%;
+  aspect-ratio: 1 / 1;
+  background: var(--cell);
+  border: 2.5px solid var(--line-strong);
+  border-radius: 16px;
+  overflow: hidden;
+  box-shadow: var(--shadow-lg);
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: manipulation;
+  transition: background .3s, border-color .3s;
+}
+.cell {
+  position: relative;
+  display: flex; align-items: center; justify-content: center;
+  min-width: 0; min-height: 0;
+  border-right: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  background: var(--cell);
+  cursor: pointer;
+  transition: background-color .13s ease;
+}
+.cell:nth-child(9n) { border-right: 0; }
+.cell:nth-child(n+73) { border-bottom: 0; }
+.cell:nth-child(9n+3), .cell:nth-child(9n+6) { border-right: 2px solid var(--line-strong); }
+.cell:nth-child(n+19):nth-child(-n+27),
+.cell:nth-child(n+46):nth-child(-n+54) { border-bottom: 2px solid var(--line-strong); }
+.cell.wrong, .cell.conflict { background: var(--err-bg); }
+.cell.peer { background: var(--peer); }
+.cell.same { background: var(--same); }
+.cell.sel { background: var(--sel); }
+.cell.sel::after {
+  content: "";
+  position: absolute; inset: 0;
+  border: 2px solid var(--accent);
+  border-radius: 5px;
+  pointer-events: none;
+  z-index: 3;
+  opacity: .9;
+}
+.num {
+  position: relative; z-index: 1;
+  font-size: calc(var(--u, 50px) * .54);
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink);
+  will-change: transform;
+}
+.cell.given .num {
+  font-family: var(--font-print);
+  font-weight: 700;
+  font-size: calc(var(--u, 50px) * .54);
+  color: var(--ink);
+}
+.cell.user .num { color: var(--user); font-weight: 600; }
+.cell.hint .num { color: var(--hint); font-weight: 600; }
+.cell.wrong .num, .cell.conflict .num { color: var(--err); }
+.notes {
+  position: absolute; inset: 5%;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-template-rows: repeat(3, 1fr);
+  pointer-events: none;
+  z-index: 1;
+}
+.notes i {
+  display: flex; align-items: center; justify-content: center;
+  font-style: normal;
+  font-size: calc(var(--u, 50px) * .205);
+  line-height: 1;
+  font-weight: 500;
+  color: var(--ink-2);
+  opacity: 0;
+  transition: opacity .1s, color .1s;
+}
+.notes i.on { opacity: .92; }
+.notes i.on.hl { color: var(--user); opacity: 1; font-weight: 700; }
+
+/* veils & toast */
+.veil {
+  position: absolute; inset: 0; z-index: 12;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--veil);
+  backdrop-filter: blur(9px);
+  -webkit-backdrop-filter: blur(9px);
+  border-radius: 16px;
+}
+.veil-card {
+  display: flex; flex-direction: column; align-items: center; gap: 12px;
+  padding: 24px 30px;
+  border-radius: 22px;
+  background: var(--dlg-bg);
+  border: 1px solid var(--key-border);
+  box-shadow: var(--shadow-lg);
+  text-align: center;
+}
+.veil-card p { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .04em; color: var(--ink); }
+.veil-icon {
+  width: 48px; height: 48px; border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--sel); color: var(--ink);
+}
+.veil-icon svg { width: 22px; height: 22px; }
+.spinner {
+  width: 30px; height: 30px; border-radius: 50%;
+  border: 3px solid var(--line);
+  border-top-color: var(--accent);
+  animation: spin .7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast {
+  position: absolute; left: 50%; bottom: 18px;
+  transform: translate(-50%, 10px);
+  z-index: 20;
+  max-width: 90%;
+  padding: 10px 16px;
+  border-radius: 14px;
+  background: var(--toast-bg);
+  color: var(--toast-ink);
+  font-size: 13.5px; font-weight: 500; line-height: 1.5;
+  text-align: center;
+  box-shadow: 0 12px 30px -12px rgba(0, 0, 0, .5);
+  opacity: 0; pointer-events: none;
+  transition: opacity .22s ease, transform .22s ease;
+}
+.toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+/* ============ Side Panel ============ */
+.panel { display: flex; flex-direction: column; gap: 13px; padding-top: 4px; }
+.hud {
+  display: flex; align-items: center; gap: 4px;
+  padding: 10px 10px 10px 14px;
+  border-radius: 18px;
+  background: var(--panel);
+  border: 1px solid var(--key-border);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: var(--shadow-sm);
+}
+.hud-item { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; padding: 1px 4px; }
+.hud-item span { font-size: 11px; font-weight: 500; letter-spacing: .08em; color: var(--ink-3); }
+.hud-item b {
+  font-family: var(--font-ui);
+  font-size: 20px; font-weight: 600; line-height: 1.1;
+  letter-spacing: .02em;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+}
+.hud .icon-btn { width: 36px; height: 36px; background: var(--key-bg); border: 1px solid var(--key-border); }
+.best-line {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 0 8px;
+  font-size: 12px; color: var(--ink-3);
+}
+.best-line b { color: var(--ink-2); font-weight: 600; font-variant-numeric: tabular-nums; }
+
+.keys { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.key {
+  position: relative;
+  height: 62px;
+  border-radius: 15px;
+  border: 1px solid var(--key-border);
+  background: var(--key-bg);
+  color: var(--ink);
+  cursor: pointer;
+  box-shadow: 0 1px 0 var(--key-top) inset, var(--shadow-sm);
+  transition: transform .07s, border-color .15s, background .15s, opacity .2s;
+  user-select: none; -webkit-user-select: none;
+  touch-action: manipulation;
+}
+.key b { font-size: 25px; font-weight: 600; line-height: 1; font-variant-numeric: tabular-nums; }
+.key i {
+  position: absolute; right: 8px; bottom: 5px;
+  font-style: normal; font-size: 10px; font-weight: 600;
+  color: var(--ink-3);
+  font-variant-numeric: tabular-nums;
+}
+.key:hover { border-color: var(--accent); }
+.key:active { transform: translateY(1px) scale(.985); }
+.key.active { background: var(--sel); border-color: var(--accent); }
+.key.done { opacity: .36; }
+
+.tools { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; }
+.tool {
+  appearance: none; border: 1px solid transparent; background: transparent;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px;
+  height: 58px;
+  border-radius: 14px;
+  color: var(--ink-2);
+  font-size: 11.5px; font-weight: 500;
+  cursor: pointer;
+  transition: background .15s, color .15s, transform .08s, opacity .2s;
+}
+.tool svg { width: 20px; height: 20px; }
+.tool:hover { background: var(--panel); color: var(--ink); }
+.tool:active { transform: scale(.96); }
+.tool:disabled { opacity: .32; pointer-events: none; }
+.tool.on { background: var(--ink); color: var(--bg-a); box-shadow: var(--shadow-sm); }
+:root[data-theme="dark"] .tool.on { background: #ebe4d4; color: #10141d; }
+.tip-line { text-align: center; font-size: 11.5px; line-height: 1.7; color: var(--ink-3); }
+
+.app.paused .keys, .app.paused .tools { opacity: .45; pointer-events: none; }
+
+/* ============ Dialogs ============ */
+dialog.dlg {
+  border: 0; padding: 0;
+  border-radius: 26px;
+  background: var(--dlg-bg);
+  color: var(--ink);
+  box-shadow: 0 40px 100px -30px rgba(0, 0, 0, .55);
+  width: min(92vw, 420px);
+  max-width: 92vw;
+  max-height: min(88dvh, 760px);
+  overflow: auto;
+}
+dialog.dlg::backdrop {
+  background: rgba(18, 14, 8, .45);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+}
+dialog.dlg[open] { animation: dlgIn .26s cubic-bezier(.2, .9, .3, 1.05); }
+@keyframes dlgIn {
+  from { opacity: 0; transform: translateY(16px) scale(.96); }
+  to { opacity: 1; transform: none; }
+}
+.dlg-inner { padding: 26px 24px 22px; }
+
+.win-dlg { width: min(92vw, 400px); }
+.win-inner { padding: 28px 24px 18px; text-align: center; }
+.win-badge {
+  width: 62px; height: 62px; margin: 0 auto 14px;
+  border-radius: 50%;
+  display: grid; place-items: center;
+  background: var(--sel); color: var(--accent);
+  box-shadow: 0 0 0 8px rgba(255, 217, 122, .32);
+  box-shadow: 0 0 0 8px color-mix(in srgb, var(--sel) 40%, transparent);
+}
+.win-badge svg { width: 30px; height: 30px; }
+.win-eyebrow { margin: 0 0 5px; font-size: 11.5px; font-weight: 700; letter-spacing: .2em; color: var(--ink-3); }
+.win-inner h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-weight: 900;
+  font-size: 30px;
+  letter-spacing: .06em;
+}
+.win-sub { margin: 9px 0 0; min-height: 19px; font-size: 13px; font-weight: 600; color: var(--accent); }
+.win-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+  margin: 20px 0 20px;
+  padding: 14px 8px;
+  border-radius: 18px;
+  background: var(--peer);
+}
+.win-stats span { display: block; margin-bottom: 4px; font-size: 11px; color: var(--ink-3); }
+.win-stats b { font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.win-actions { display: flex; flex-direction: column; gap: 8px; }
+
+.btn-primary {
+  appearance: none; border: 0;
+  height: 46px;
+  border-radius: 14px;
+  background: var(--accent);
+  color: #fff8ee;
+  font-size: 15px; font-weight: 600;
+  cursor: pointer;
+  box-shadow: 0 10px 20px -10px rgba(194, 74, 44, .65);
+  transition: transform .1s, filter .15s;
+}
+.btn-primary:hover { filter: brightness(1.07); }
+.btn-primary:active { transform: scale(.98); }
+.btn-ghost {
+  appearance: none;
+  height: 44px;
+  border-radius: 14px;
+  border: 1px solid var(--key-border);
+  background: var(--key-bg);
+  color: var(--ink);
+  font-size: 14px; font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+.btn-text {
+  appearance: none; border: 0; background: transparent;
+  height: 32px;
+  color: var(--ink-3);
+  font-size: 13px; font-weight: 500;
+  cursor: pointer;
+}
+.btn-text:hover { color: var(--ink); }
+.btn-soft {
+  appearance: none;
+  height: 42px;
+  border-radius: 12px;
+  border: 1px solid var(--key-border);
+  background: var(--key-bg);
+  color: var(--ink);
+  font-size: 13.5px; font-weight: 600;
+  cursor: pointer;
+  transition: border-color .15s, color .15s;
+}
+.btn-soft:hover { border-color: var(--accent); color: var(--accent); }
+
+.help-dlg { width: min(92vw, 440px); }
+.help-inner { padding: 22px 24px 18px; }
+.help-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 2px; }
+.help-head h2 { margin: 0; font-family: var(--font-serif); font-weight: 900; font-size: 22px; letter-spacing: .04em; }
+.help-head .icon-btn { width: 34px; height: 34px; }
+.help-body { font-size: 13.5px; line-height: 1.7; color: var(--ink-2); }
+.help-body h3 { margin: 16px 0 7px; font-size: 11.5px; font-weight: 700; letter-spacing: .16em; color: var(--ink-3); }
+.help-body p { margin: 0; }
+.help-body ul { margin: 0; padding-left: 1.15em; display: flex; flex-direction: column; gap: 3px; }
+.help-body b { color: var(--ink); font-weight: 600; }
+.switch-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 0;
+  border-bottom: 1px dashed var(--line);
+  cursor: pointer;
+}
+.switch-row:last-of-type { border-bottom: 0; }
+.switch-row span { display: flex; flex-direction: column; gap: 1px; }
+.switch-row small { font-size: 11.5px; color: var(--ink-3); }
+input.switch {
+  appearance: none; -webkit-appearance: none;
+  flex: none;
+  width: 42px; height: 24px;
+  margin: 0;
+  border: 0;
+  border-radius: 999px;
+  background: var(--switch-off);
+  position: relative;
+  cursor: pointer;
+  transition: background .2s;
+}
+input.switch::after {
+  content: "";
+  position: absolute; top: 3px; left: 3px;
+  width: 18px; height: 18px;
+  border-radius: 50%;
+  background: #fdfaf3;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, .25);
+  transition: transform .2s;
+}
+input.switch:checked { background: var(--accent); }
+input.switch:checked::after { transform: translateX(18px); }
+.help-actions { margin-top: 14px; display: flex; gap: 8px; }
+.help-actions .btn-soft { flex: 1; }
+.kbd-hint { margin: 14px 0 0; font-size: 11px; line-height: 1.7; color: var(--ink-3); }
+
+.confirm-dlg { width: min(88vw, 360px); }
+.confirm-inner { padding: 24px 22px 18px; }
+.confirm-inner h2 { margin: 0 0 8px; font-family: var(--font-serif); font-weight: 900; font-size: 21px; letter-spacing: .02em; }
+.confirm-inner p { margin: 0 0 20px; font-size: 13.5px; line-height: 1.6; color: var(--ink-2); }
+.confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.confirm-actions .btn-ghost, .confirm-actions .btn-primary { height: 44px; font-size: 14px; }
+
+#confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 80; }
+
+/* ============ Responsive ============ */
+@media (max-width: 920px) {
+  .app { max-width: 600px; padding-top: 14px; padding-bottom: 22px; }
+  .topbar { padding-bottom: 13px; }
+  .stage { grid-template-columns: 1fr; gap: 13px; max-width: 580px; margin: 0 auto; }
+  .panel { gap: 9px; padding-top: 0; }
+  .best-line { display: none; }
+  .hud { padding: 8px 8px 8px 12px; border-radius: 16px; }
+  .hud-item b { font-size: 18px; }
+  .keys { grid-template-columns: repeat(9, 1fr); gap: 6px; }
+  .key { height: 46px; border-radius: 11px; }
+  .key b { font-size: 20px; }
+  .key i { right: 4px; bottom: 2px; font-size: 8.5px; }
+  .key.active { border-width: 1.5px; }
+  .tools { gap: 3px; }
+  .tool { height: 52px; gap: 4px; border-radius: 12px; font-size: 11px; }
+  .tool svg { width: 19px; height: 19px; }
+  .tip-line { display: none; }
+  .toast { bottom: 12px; font-size: 13px; padding: 9px 14px; }
+}
+@media (max-width: 760px) {
+  .topbar { gap: 10px 12px; }
+  .tabs { order: 3; flex: 1 1 100%; display: grid; grid-template-columns: repeat(4, 1fr); }
+  .tab { padding: 8px 0; text-align: center; font-size: 13.5px; }
+  .brand-text h1 { font-size: 24px; }
+  .brand-sub { font-size: 8px; }
+  .logo { width: 38px; height: 38px; border-radius: 11px; }
+  .logo svg { width: 24px; height: 24px; }
+  .btn-new { padding: 0 12px; }
+}
+@media (max-width: 380px) {
+  .brand-sub { display: none; }
+  .keys { gap: 4px; }
+  .key b { font-size: 18px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- ===== Header ===== -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none">
+          <rect x="2.6" y="2.6" width="18.8" height="18.8" rx="3.4" stroke="#fdf6e8" stroke-width="1.6"/>
+          <g fill="#fdf6e8">
+            <rect x="6.2" y="6.2" width="3" height="3" rx=".8"/>
+            <rect x="14.9" y="6.2" width="3" height="3" rx=".8"/>
+            <rect x="10.55" y="10.55" width="3" height="3" rx="1.5"/>
+            <rect x="6.2" y="14.9" width="3" height="3" rx=".8"/>
+            <rect x="14.9" y="14.9" width="3" height="3" rx=".8"/>
+          </g>
+        </svg>
+      </div>
+      <div class="brand-text">
+        <h1>数独</h1>
+        <span class="brand-sub">SUDOKU</span>
+      </div>
+    </div>
+    <nav class="tabs" id="tabs" role="tablist" aria-label="难度">
+      <button class="tab" type="button" role="tab" data-level="easy">简单</button>
+      <button class="tab" type="button" role="tab" data-level="medium">中等</button>
+      <button class="tab" type="button" role="tab" data-level="hard">困难</button>
+      <button class="tab" type="button" role="tab" data-level="expert">专家</button>
+    </nav>
+    <div class="top-actions">
+      <button class="btn-new" id="newBtn" type="button" title="新开一局">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>
+        <span>新局</span>
+      </button>
+      <button class="icon-btn ring" id="helpBtn" type="button" title="玩法与设置" aria-label="玩法与设置">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M9.1 9.2a3 3 0 0 1 5.8 1c0 2-2.9 2.8-2.9 2.8"/><path d="M12 17h.01"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===== Stage ===== -->
+  <main class="stage">
+    <section class="play">
+      <div class="board-wrap">
+        <div class="board" id="board" role="grid" aria-label="数独棋盘"></div>
+        <div class="veil" id="pauseVeil" hidden>
+          <div class="veil-card">
+            <span class="veil-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>
+            </span>
+            <p>已暂停</p>
+            <button class="btn-primary" id="resumeBtn" type="button" style="height:40px;padding:0 22px;">继续游戏</button>
+          </div>
+        </div>
+        <div class="veil" id="genVeil" hidden>
+          <div class="veil-card">
+            <span class="spinner" aria-hidden="true"></span>
+            <p>正在出题…</p>
+          </div>
+        </div>
+        <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <aside class="panel">
+      <div class="hud">
+        <div class="hud-item"><span>时间</span><b id="timerText">00:00</b></div>
+        <div class="hud-item"><span>错误</span><b id="mistakeText">0</b></div>
+        <div class="hud-item"><span>提示</span><b id="hintText">0</b></div>
+        <button class="icon-btn" id="pauseBtn" type="button" title="暂停 (P)" aria-label="暂停"></button>
+      </div>
+      <div class="best-line"><span>本难度最佳</span><b id="bestText">暂无</b></div>
+      <div class="keys" id="keys" aria-label="数字键盘"></div>
+      <div class="tools">
+        <button class="tool" id="undoBtn" type="button" aria-label="撤销">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14 4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>
+          <span>撤销</span>
+        </button>
+        <button class="tool" id="redoBtn" type="button" aria-label="重做">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m15 14 5-5-5-5"/><path d="M20 9H9.5a5.5 5.5 0 0 0 0 11H13"/></svg>
+          <span>重做</span>
+        </button>
+        <button class="tool" id="eraseBtn" type="button" aria-label="擦除">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="m7 21-4.3-4.3c-1-1-1-2.5 0-3.4l9.6-9.6c1-1 2.5-1 3.4 0l5.6 5.6c1 1 1 2.5 0 3.4L13 21"/><path d="M22 21H7"/><path d="m5 11 9 9"/></svg>
+          <span>擦除</span>
+        </button>
+        <button class="tool" id="notesBtn" type="button" aria-label="笔记模式" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"/><path d="m15 5 4 4"/></svg>
+          <span>笔记</span>
+        </button>
+        <button class="tool" id="hintBtn" type="button" aria-label="提示">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5"/><path d="M9 18h6"/><path d="M10 22h4"/></svg>
+          <span>提示</span>
+        </button>
+      </div>
+      <div class="tip-line">键盘 1–9 填数 · 方向键选格 · N 笔记 · H 提示 · P 暂停</div>
+    </aside>
+  </main>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<!-- ===== Win Dialog ===== -->
+<dialog class="dlg win-dlg" id="winDlg">
+  <div class="dlg-inner win-inner">
+    <div class="win-badge" aria-hidden="true">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2.3l2.98 6.04 6.67.97-4.82 4.7 1.14 6.64L12 17.52l-5.97 3.13 1.14-6.64-4.82-4.7 6.67-.97z"/></svg>
+    </div>
+    <p class="win-eyebrow" id="winLevel">简单 · 完成</p>
+    <h2>漂亮的一局</h2>
+    <p class="win-sub" id="winSub"></p>
+    <div class="win-stats">
+      <div><span>用时</span><b id="winTime">00:00</b></div>
+      <div><span>错误</span><b id="winMistakes">0</b></div>
+      <div><span>提示</span><b id="winHints">0</b></div>
+    </div>
+    <div class="win-actions">
+      <button class="btn-primary" id="winAgain" type="button">再来一局</button>
+      <button class="btn-ghost" id="winNext" type="button">挑战下一难度</button>
+      <button class="btn-text" id="winClose" type="button">关闭</button>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===== Help & Settings Dialog ===== -->
+<dialog class="dlg help-dlg" id="helpDlg">
+  <div class="dlg-inner help-inner">
+    <div class="help-head">
+      <h2>玩法与设置</h2>
+      <button class="icon-btn" id="helpClose" type="button" aria-label="关闭">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div class="help-body">
+      <h3>基本规则</h3>
+      <p>在 9×9 的棋盘里填入 1–9，让每一行、每一列和每个 3×3 宫内，1–9 都各出现一次。每局题目都经过唯一解校验，一定有且只有一个答案。</p>
+      <h3>工具</h3>
+      <ul>
+        <li><b>笔记</b>：在空格里记录候选数，按 N 键切换。</li>
+        <li><b>提示</b>：按 H 或点「提示」，按当下最简单的一步推理帮你落子。</li>
+        <li><b>撤销 / 重做</b>：Ctrl+Z / Ctrl+Y。</li>
+      </ul>
+      <h3>偏好</h3>
+      <label class="switch-row">
+        <span><b>即时纠错</b><small>填错立刻标红，并计入错误次数</small></span>
+        <input type="checkbox" class="switch" id="checkToggle">
+      </label>
+      <label class="switch-row">
+        <span><b>自动清理笔记</b><small>填入数字后，划掉同行、同列、同宫的该候选数</small></span>
+        <input type="checkbox" class="switch" id="cleanToggle">
+      </label>
+      <label class="switch-row">
+        <span><b>音效</b><small>落子、提示与完成的轻提示音</small></span>
+        <input type="checkbox" class="switch" id="soundToggle">
+      </label>
+      <label class="switch-row">
+        <span><b>深色模式</b><small>夜里也能舒服地玩</small></span>
+        <input type="checkbox" class="switch" id="darkToggle">
+      </label>
+      <div class="help-actions">
+        <button class="btn-soft" id="autoNotesBtn" type="button">自动标注候选数</button>
+      </div>
+      <p class="kbd-hint">键盘：1–9 填数 · 方向键选格 · Backspace 擦除 · N 笔记 · H 提示 · P 暂停<br>进度会自动保存在本机，下次打开可继续。</p>
+    </div>
+  </div>
+</dialog>
+
+<!-- ===== Confirm Dialog ===== -->
+<dialog class="dlg confirm-dlg" id="confirmDlg">
+  <div class="dlg-inner confirm-inner">
+    <h2 id="confirmTitle">开始新的一局？</h2>
+    <p id="confirmText">当前进度不会保留。</p>
+    <div class="confirm-actions">
+      <button class="btn-ghost" id="confirmCancel" type="button">取消</button>
+      <button class="btn-primary" id="confirmOk" type="button">开始新局</button>
+    </div>
+  </div>
+</dialog>
+
+<script>
+/* ==================== ENGINE START ==================== */
+const ALL = 0x1FF;
+const popcount = (x) => { let c = 0; while (x) { x &= x - 1; c++; } return c; };
+const bitIndex = (b) => 31 - Math.clz32(b);
+const boxOf = (i) => (((i / 27) | 0) * 3 + (((i % 9) / 3) | 0));
+
+const rowUnits = [], colUnits = [], boxUnits = [], units = [];
+for (let r = 0; r < 9; r++) rowUnits.push(Array.from({ length: 9 }, (_, c) => r * 9 + c));
+for (let c = 0; c < 9; c++) colUnits.push(Array.from({ length: 9 }, (_, r) => r * 9 + c));
+for (let b = 0; b < 9; b++) {
+  const r0 = ((b / 3) | 0) * 3, c0 = (b % 3) * 3;
+  const cells = [];
+  for (let r = r0; r < r0 + 3; r++) for (let c = c0; c < c0 + 3; c++) cells.push(r * 9 + c);
+  boxUnits.push(cells);
+}
+units.push(...rowUnits, ...colUnits, ...boxUnits);
+const cellUnits = Array.from({ length: 81 }, () => []);
+for (let u = 0; u < units.length; u++) for (const i of units[u]) cellUnits[i].push(u);
+const peers = Array.from({ length: 81 }, (_, i) => {
+  const s = new Set();
+  for (const u of cellUnits[i]) for (const j of units[u]) if (j !== i) s.add(j);
+  return [...s];
+});
+
+function shuffle(a) {
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* 生成一个完整合法终盘：基础九宫排布 + 随机行、列、数字置换与转置 */
+function randomSolvedGrid() {
+  const base = (r, c) => (r * 3 + ((r / 3) | 0) + c) % 9;
+  const bands = shuffle([0, 1, 2]);
+  const stacks = shuffle([0, 1, 2]);
+  const rows = [];
+  for (const b of bands) { const inner = shuffle([0, 1, 2]); for (const r of inner) rows.push(b * 3 + r); }
+  const cols = [];
+  for (const s of stacks) { const inner = shuffle([0, 1, 2]); for (const c of inner) cols.push(s * 3 + c); }
+  const digits = shuffle([0, 1, 2, 3, 4, 5, 6, 7, 8]);
+  const g = new Int8Array(81);
+  for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) g[r * 9 + c] = digits[base(rows[r], cols[c])] + 1;
+  if (Math.random() < 0.5) {
+    const t = new Int8Array(81);
+    for (let r = 0; r < 9; r++) for (let c = 0; c < 9; c++) t[r * 9 + c] = g[c * 9 + r];
+    return t;
+  }
+  return g;
+}
+
+/* 统计解的数量（最多数到 limit 个即停） */
+function countSolutions(grid, limit = 2) {
+  const rows = new Int32Array(9), cols = new Int32Array(9), boxes = new Int32Array(9);
+  for (let i = 0; i < 81; i++) {
+    const v = grid[i];
+    if (v) {
+      const b = 1 << (v - 1), r = (i / 9) | 0, c = i % 9, bx = boxOf(i);
+      if ((rows[r] & b) || (cols[c] & b) || (boxes[bx] & b)) return 0;
+      rows[r] |= b; cols[c] |= b; boxes[bx] |= b;
+    }
+  }
+  const work = Int8Array.from(grid);
+  let count = 0;
+  function search() {
+    if (count >= limit) return;
+    let best = -1, bestMask = 0, bestN = 10;
+    for (let i = 0; i < 81; i++) {
+      if (work[i]) continue;
+      const r = (i / 9) | 0, c = i % 9, bx = boxOf(i);
+      const mask = ~(rows[r] | cols[c] | boxes[bx]) & ALL;
+      const n = popcount(mask);
+      if (n === 0) return;
+      if (n < bestN) { bestN = n; best = i; bestMask = mask; if (n === 1) break; }
+    }
+    if (best === -1) { count++; return; }
+    const r = (best / 9) | 0, c = best % 9, bx = boxOf(best);
+    let m = bestMask;
+    while (m) {
+      const b = m & -m; m ^= b;
+      work[best] = bitIndex(b) + 1; rows[r] |= b; cols[c] |= b; boxes[bx] |= b;
+      search();
+      work[best] = 0; rows[r] ^= b; cols[c] ^= b; boxes[bx] ^= b;
+      if (count >= limit) return;
+    }
+  }
+  search();
+  return count;
+}
+
+/* 中心对称挖洞：每挖一处都校验唯一解，直到达到目标线索数或无法再挖 */
+function digPuzzle(solution, targetClues) {
+  const p = Int8Array.from(solution);
+  let clues = 81;
+  const pairs = [];
+  for (let i = 0; i < 40; i++) pairs.push([i, 80 - i]);
+  pairs.push([40]);
+  shuffle(pairs);
+  for (const pair of pairs) {
+    if (clues <= targetClues) break;
+    const cells = pair.filter(i => p[i] !== 0);
+    if (!cells.length) continue;
+    const saved = cells.map(i => p[i]);
+    for (const i of cells) p[i] = 0;
+    if (countSolutions(p, 2) === 1) {
+      clues -= cells.length;
+    } else {
+      cells.forEach((i, k) => { p[i] = saved[k]; });
+    }
+  }
+  return p;
+}
+
+function countClues(p) { let n = 0; for (let i = 0; i < 81; i++) if (p[i]) n++; return n; }
+
+/*
+ * 人类技巧难度评级：
+ * 1 唯一余数(裸单)  2 隐性唯一(行列宫唯一)  4 区块删减(指向/占位)
+ * 6 显性数对  8 隐性数对  10 显性三数组  12 X-Wing
+ * 只用最简单且能推进的技巧，卡住(需更高级技巧) 视为专家
+ */
+function gradePuzzle(puzzle) {
+  const val = Int8Array.from(puzzle);
+  const cand = new Int32Array(81);
+  let empties = 0;
+  for (let i = 0; i < 81; i++) {
+    if (val[i]) { cand[i] = 0; continue; }
+    empties++;
+    let used = 0;
+    for (const j of peers[i]) if (val[j]) used |= 1 << (val[j] - 1);
+    cand[i] = ALL & ~used;
+    if (!cand[i]) return { solved: false, invalid: true, maxTech: 0, score: 0 };
+  }
+  let placed = 0, maxTech = 0, score = 0;
+  const bump = (t) => { if (t > maxTech) maxTech = t; score += t; };
+
+  function place(i, d) {
+    val[i] = d; cand[i] = 0; placed++;
+    const bit = 1 << (d - 1);
+    for (const j of peers[i]) if (val[j] === 0) cand[j] &= ~bit;
+  }
+  function findNakedSingle() {
+    for (let i = 0; i < 81; i++) {
+      if (val[i] === 0 && popcount(cand[i]) === 1) {
+        place(i, bitIndex(cand[i]) + 1); bump(1); return true;
+      }
+    }
+    return false;
+  }
+  function findHiddenSingle() {
+    for (const u of units) {
+      let present = 0;
+      for (const i of u) if (val[i]) present |= 1 << (val[i] - 1);
+      for (let d = 1; d <= 9; d++) {
+        const bit = 1 << (d - 1);
+        if (present & bit) continue;
+        let pos = -1, cnt = 0;
+        for (const i of u) {
+          if (val[i] === 0 && (cand[i] & bit)) { cnt++; pos = i; if (cnt > 1) break; }
+        }
+        if (cnt === 1) { place(pos, d); bump(2); return true; }
+      }
+    }
+    return false;
+  }
+  function applyLocked() {
+    let changed = false;
+    for (let b = 0; b < 9; b++) {
+      const u = boxUnits[b];
+      for (let d = 1; d <= 9; d++) {
+        const bit = 1 << (d - 1);
+        let rowsMask = 0, colsMask = 0, cnt = 0;
+        for (const i of u) if (val[i] === 0 && (cand[i] & bit)) {
+          rowsMask |= 1 << ((i / 9) | 0); colsMask |= 1 << (i % 9); cnt++;
+        }
+        if (cnt >= 2) {
+          if (popcount(rowsMask) === 1) {
+            const r = bitIndex(rowsMask);
+            for (const i of rowUnits[r]) if (boxOf(i) !== b && val[i] === 0 && (cand[i] & bit)) { cand[i] &= ~bit; changed = true; }
+          }
+          if (popcount(colsMask) === 1) {
+            const c = bitIndex(colsMask);
+            for (const i of colUnits[c]) if (boxOf(i) !== b && val[i] === 0 && (cand[i] & bit)) { cand[i] &= ~bit; changed = true; }
+          }
+        }
+      }
+    }
+    for (const u of [...rowUnits, ...colUnits]) {
+      for (let d = 1; d <= 9; d++) {
+        const bit = 1 << (d - 1);
+        let boxMask = 0, cnt = 0;
+        for (const i of u) if (val[i] === 0 && (cand[i] & bit)) { boxMask |= 1 << boxOf(i); cnt++; }
+        if (cnt >= 2 && popcount(boxMask) === 1) {
+          const b = bitIndex(boxMask);
+          for (const i of boxUnits[b]) if (!u.includes(i) && val[i] === 0 && (cand[i] & bit)) { cand[i] &= ~bit; changed = true; }
+        }
+      }
+    }
+    return changed;
+  }
+  function applyNakedPair() {
+    let changed = false;
+    for (const u of units) {
+      const cells = [];
+      for (const i of u) if (val[i] === 0 && popcount(cand[i]) === 2) cells.push(i);
+      for (let a = 0; a < cells.length; a++) for (let b = a + 1; b < cells.length; b++) {
+        if (cand[cells[a]] !== cand[cells[b]]) continue;
+        const m = cand[cells[a]];
+        for (const i of u) if (i !== cells[a] && i !== cells[b] && val[i] === 0 && (cand[i] & m)) { cand[i] &= ~m; changed = true; }
+      }
+    }
+    return changed;
+  }
+  function applyHiddenPair() {
+    let changed = false;
+    for (const u of units) {
+      for (let d1 = 1; d1 <= 9; d1++) {
+        const b1 = 1 << (d1 - 1);
+        const pos1 = []; for (const i of u) if (val[i] === 0 && (cand[i] & b1)) pos1.push(i);
+        if (pos1.length !== 2) continue;
+        for (let d2 = d1 + 1; d2 <= 9; d2++) {
+          const b2 = 1 << (d2 - 1);
+          const pos2 = []; for (const i of u) if (val[i] === 0 && (cand[i] & b2)) pos2.push(i);
+          if (pos2.length !== 2) continue;
+          if ((pos2[0] === pos1[0] && pos2[1] === pos1[1]) || (pos2[0] === pos1[1] && pos2[1] === pos1[0])) {
+            const pm = b1 | b2;
+            for (const i of pos1) if (cand[i] & ~pm) { cand[i] &= pm; changed = true; }
+          }
+        }
+      }
+    }
+    return changed;
+  }
+  function applyNakedTriple() {
+    let changed = false;
+    for (const u of units) {
+      const cells = [];
+      for (const i of u) if (val[i] === 0) { const pc = popcount(cand[i]); if (pc === 2 || pc === 3) cells.push(i); }
+      for (let a = 0; a < cells.length; a++) for (let b = a + 1; b < cells.length; b++) for (let c = b + 1; c < cells.length; c++) {
+        const m = cand[cells[a]] | cand[cells[b]] | cand[cells[c]];
+        if (popcount(m) !== 3) continue;
+        for (const i of u) if (i !== cells[a] && i !== cells[b] && i !== cells[c] && val[i] === 0 && (cand[i] & m)) { cand[i] &= ~m; changed = true; }
+      }
+    }
+    return changed;
+  }
+  function applyXWing() {
+    let changed = false;
+    for (let d = 1; d <= 9; d++) {
+      const bit = 1 << (d - 1);
+      const rowPos = [];
+      for (let r = 0; r < 9; r++) {
+        const p = []; for (let c = 0; c < 9; c++) { const i = r * 9 + c; if (val[i] === 0 && (cand[i] & bit)) p.push(c); }
+        rowPos.push(p);
+      }
+      for (let r1 = 0; r1 < 9; r1++) {
+        if (rowPos[r1].length !== 2) continue;
+        for (let r2 = r1 + 1; r2 < 9; r2++) {
+          if (rowPos[r2].length !== 2) continue;
+          if (rowPos[r1][0] === rowPos[r2][0] && rowPos[r1][1] === rowPos[r2][1]) {
+            const [c1, c2] = rowPos[r1];
+            for (let r = 0; r < 9; r++) if (r !== r1 && r !== r2) {
+              for (const c of [c1, c2]) {
+                const i = r * 9 + c;
+                if (val[i] === 0 && (cand[i] & bit)) { cand[i] &= ~bit; changed = true; }
+              }
+            }
+          }
+        }
+      }
+      const colPos = [];
+      for (let c = 0; c < 9; c++) {
+        const p = []; for (let r = 0; r < 9; r++) { const i = r * 9 + c; if (val[i] === 0 && (cand[i] & bit)) p.push(r); }
+        colPos.push(p);
+      }
+      for (let c1 = 0; c1 < 9; c1++) {
+        if (colPos[c1].length !== 2) continue;
+        for (let c2 = c1 + 1; c2 < 9; c2++) {
+          if (colPos[c2].length !== 2) continue;
+          if (colPos[c1][0] === colPos[c2][0] && colPos[c1][1] === colPos[c2][1]) {
+            const [r1, r2] = colPos[c1];
+            for (let c = 0; c < 9; c++) if (c !== c1 && c !== c2) {
+              for (const r of [r1, r2]) {
+                const i = r * 9 + c;
+                if (val[i] === 0 && (cand[i] & bit)) { cand[i] &= ~bit; changed = true; }
+              }
+            }
+          }
+        }
+      }
+    }
+    return changed;
+  }
+
+  let stuck = false, guard = 0;
+  while (placed < empties) {
+    if (guard++ > 5000) { stuck = true; break; }
+    if (findNakedSingle()) continue;
+    if (findHiddenSingle()) continue;
+    if (applyLocked()) { bump(4); continue; }
+    if (applyNakedPair()) { bump(6); continue; }
+    if (applyHiddenPair()) { bump(8); continue; }
+    if (applyNakedTriple()) { bump(10); continue; }
+    if (applyXWing()) { bump(12); continue; }
+    stuck = true; break;
+  }
+  return { solved: !stuck, invalid: false, maxTech, score, grid: val, placed, empties };
+}
+
+const LEVELS = {
+  easy: {
+    label: '简单', target: 42, maxAttempts: 12,
+    accept: (g, clues) => g.solved && g.maxTech <= 2 && clues >= 38,
+    penalty: (g) => g.invalid ? 100 : (!g.solved ? 50 : Math.max(0, g.maxTech - 2)),
+  },
+  medium: {
+    label: '中等', target: 33, maxAttempts: 80,
+    accept: (g, clues) => g.solved && g.maxTech <= 2 && clues <= 36,
+    penalty: (g) => g.invalid ? 100 : (g.solved && g.maxTech <= 2 ? 0 : 20 + g.maxTech),
+  },
+  hard: {
+    label: '困难', target: 28, maxAttempts: 100,
+    accept: (g) => g.solved && g.maxTech >= 4 && g.maxTech <= 8,
+    penalty: (g) => g.invalid ? 100 : (!g.solved ? 30 : g.maxTech <= 2 ? 10 : g.maxTech >= 10 ? 10 + g.maxTech : 0),
+  },
+  expert: {
+    label: '专家', target: 21, maxAttempts: 80,
+    accept: (g) => !g.invalid && (!g.solved || g.maxTech >= 10),
+    penalty: (g) => g.invalid ? 100 : (g.solved ? Math.max(0, 10 - g.maxTech) : 0),
+  },
+};
+const LEVEL_ORDER = ['easy', 'medium', 'hard', 'expert'];
+const NEXT_LEVEL = { easy: 'medium', medium: 'hard', hard: 'expert', expert: null };
+
+function generatePuzzle(levelKey) {
+  const cfg = LEVELS[levelKey];
+  const t0 = performance.now();
+  let fallback = null, fallbackPenalty = Infinity;
+  for (let attempt = 0; attempt < cfg.maxAttempts; attempt++) {
+    if (attempt >= 4 && performance.now() - t0 > 1200) break;
+    const solution = randomSolvedGrid();
+    const puzzle = digPuzzle(solution, cfg.target);
+    const clues = countClues(puzzle);
+    const grade = gradePuzzle(puzzle);
+    const candidate = { puzzle: Array.from(puzzle), solution: Array.from(solution), clues, grade };
+    if (cfg.accept(grade, clues)) return candidate;
+    const pen = cfg.penalty(grade);
+    if (pen < fallbackPenalty) { fallbackPenalty = pen; fallback = candidate; }
+  }
+  return fallback || null;
+}
+
+/* 当前局面下的候选数 */
+function candidatesOf(values) {
+  const cand = new Int32Array(81);
+  for (let i = 0; i < 81; i++) {
+    if (values[i]) continue;
+    let used = 0;
+    for (const j of peers[i]) if (values[j]) used |= 1 << (values[j] - 1);
+    cand[i] = ALL & ~used;
+  }
+  return cand;
+}
+/* ==================== ENGINE END ==================== */
+
+/* ==================== UI ==================== */
+(function () {
+  'use strict';
+
+  const SAVE_KEY = 'sudoku_v1_save';
+  const PREF_KEY = 'sudoku_v1_pref';
+  const BEST_KEY = 'sudoku_v1_best';
+
+  const $ = (id) => document.getElementById(id);
+  const appEl = $('app');
+  const boardEl = $('board');
+  const keysEl = $('keys');
+  const timerEl = $('timerText');
+  const mistakeEl = $('mistakeText');
+  const hintEl = $('hintText');
+  const bestEl = $('bestText');
+  const undoBtn = $('undoBtn');
+  const redoBtn = $('redoBtn');
+  const eraseBtn = $('eraseBtn');
+  const notesBtn = $('notesBtn');
+  const hintBtn = $('hintBtn');
+  const pauseBtn = $('pauseBtn');
+  const pauseVeil = $('pauseVeil');
+  const genVeil = $('genVeil');
+  const toastEl = $('toast');
+  const newBtn = $('newBtn');
+  const helpBtn = $('helpBtn');
+  const helpDlg = $('helpDlg');
+  const helpClose = $('helpClose');
+  const winDlg = $('winDlg');
+  const winLevel = $('winLevel');
+  const winSub = $('winSub');
+  const winTime = $('winTime');
+  const winMistakes = $('winMistakes');
+  const winHints = $('winHints');
+  const winAgain = $('winAgain');
+  const winNext = $('winNext');
+  const winClose = $('winClose');
+  const confirmDlg = $('confirmDlg');
+  const confirmTitle = $('confirmTitle');
+  const confirmText = $('confirmText');
+  const confirmOk = $('confirmOk');
+  const confirmCancel = $('confirmCancel');
+  const checkToggle = $('checkToggle');
+  const cleanToggle = $('cleanToggle');
+  const soundToggle = $('soundToggle');
+  const darkToggle = $('darkToggle');
+  const autoNotesBtn = $('autoNotesBtn');
+  const tabEls = Array.from(document.querySelectorAll('.tab'));
+
+  const ICON_PAUSE = '<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/></svg>';
+  const ICON_PLAY = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M7 4.6v14.8c0 .8.9 1.3 1.6.9l12-7.4a1 1 0 0 0 0-1.7l-12-7.5c-.7-.4-1.6.1-1.6.9z"/></svg>';
+
+  const state = {
+    level: 'easy',
+    puzzle: [], solution: [], values: [], notes: [], hinted: [],
+    sel: -1,
+    notesMode: false,
+    mistakes: 0, hintsUsed: 0,
+    elapsedMs: 0, runStart: null,
+    paused: false, finished: false, generating: false,
+    history: [], redo: [],
+    best: { easy: null, medium: null, hard: null, expert: null },
+  };
+  let prefs = { sound: true, dark: false, check: true, clean: true, lastLevel: 'easy' };
+
+  /* ---------- Audio ---------- */
+  let audioCtx = null;
+  function getCtx() {
+    if (!prefs.sound) return null;
+    try {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+      return audioCtx;
+    } catch (e) { return null; }
+  }
+  function tone(freq, dur, type, gain, delay = 0, slideTo) {
+    const ctx = getCtx(); if (!ctx) return;
+    try {
+      const t0 = ctx.currentTime + delay;
+      const o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, t0);
+      if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+      g.gain.setValueAtTime(0.0001, t0);
+      g.gain.exponentialRampToValueAtTime(gain, t0 + 0.01);
+      g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(t0); o.stop(t0 + dur + 0.03);
+    } catch (e) {}
+  }
+  const sfx = {
+    place() { tone(660, .08, 'sine', .05); tone(990, .06, 'sine', .018, .015); },
+    note() { tone(880, .045, 'triangle', .025); },
+    erase() { tone(320, .07, 'sine', .03, 0, 220); },
+    error() { tone(196, .18, 'sawtooth', .028); tone(147, .2, 'sawtooth', .022, .04); },
+    hint() { tone(740, .07, 'sine', .04); tone(988, .09, 'sine', .035, .07); },
+    win() {
+      [523.25, 659.25, 783.99, 1046.5, 1318.5].forEach((f, i) => tone(f, .32, 'sine', .055, i * .1));
+      tone(261.63, .55, 'triangle', .03, 0);
+    },
+  };
+
+  /* ---------- Confetti ---------- */
+  const confetti = (function () {
+    const canvas = $('confetti');
+    const ctx = canvas.getContext('2d');
+    let parts = [], running = false;
+    const COLORS = ['#c24a2c', '#e2a63b', '#2f6fc4', '#2e9d7c', '#f0cf7a', '#8a63d2', '#f4f1e6'];
+    function resize() {
+      const dpr = Math.min(2, window.devicePixelRatio || 1);
+      canvas.width = Math.floor(innerWidth * dpr);
+      canvas.height = Math.floor(innerHeight * dpr);
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+    function launch() {
+      if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+      resize();
+      const w = innerWidth, h = innerHeight;
+      parts = [];
+      const N = w < 600 ? 110 : 170;
+      for (let i = 0; i < N; i++) {
+        const fromLeft = i % 2 === 0;
+        const angle = (fromLeft ? -62 : -118) * Math.PI / 180 + (Math.random() - .5) * .85;
+        const power = 11 + Math.random() * 10;
+        parts.push({
+          x: fromLeft ? -12 : w + 12,
+          y: h * (0.52 + Math.random() * 0.22),
+          vx: Math.cos(angle) * power,
+          vy: Math.sin(angle) * power,
+          w: 6 + Math.random() * 6, h: 3 + Math.random() * 5,
+          rot: Math.random() * Math.PI, vr: (Math.random() - .5) * .3,
+          color: COLORS[(Math.random() * COLORS.length) | 0],
+          shape: Math.random() < .25 ? 'circle' : 'rect',
+          life: 0, max: 130 + Math.random() * 60,
+        });
+      }
+      if (running) return;
+      running = true;
+      let last = performance.now();
+      function step(now) {
+        const dt = Math.min(34, now - last) / 16.67; last = now;
+        ctx.clearRect(0, 0, innerWidth, innerHeight);
+        let alive = 0;
+        for (const p of parts) {
+          if (p.life > p.max) continue;
+          alive++;
+          p.life += dt;
+          p.vy += 0.3 * dt;
+          p.vx *= Math.pow(0.992, dt);
+          p.vy *= Math.pow(0.992, dt);
+          p.x += p.vx * dt; p.y += p.vy * dt; p.rot += p.vr * dt;
+          const alpha = Math.min(1, Math.max(0, (p.max - p.life) / 28));
+          ctx.save();
+          ctx.globalAlpha = alpha;
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.rot);
+          ctx.fillStyle = p.color;
+          if (p.shape === 'circle') { ctx.beginPath(); ctx.arc(0, 0, p.w * .5, 0, 7); ctx.fill(); }
+          else ctx.fillRect(-p.w / 2, -p.h / 2, p.w, p.h);
+          ctx.restore();
+        }
+        if (alive > 0) requestAnimationFrame(step);
+        else { running = false; ctx.clearRect(0, 0, innerWidth, innerHeight); }
+      }
+      requestAnimationFrame(step);
+    }
+    return { launch };
+  })();
+
+  /* ---------- Build board & keys ---------- */
+  const cellEls = [];
+  for (let i = 0; i < 81; i++) {
+    const el = document.createElement('div');
+    el.className = 'cell';
+    el.dataset.i = i;
+    el.setAttribute('role', 'gridcell');
+    const num = document.createElement('span');
+    num.className = 'num';
+    const notesWrap = document.createElement('span');
+    notesWrap.className = 'notes';
+    const noteEls = [];
+    for (let d = 1; d <= 9; d++) {
+      const it = document.createElement('i');
+      notesWrap.appendChild(it);
+      noteEls.push(it);
+    }
+    el.appendChild(num);
+    el.appendChild(notesWrap);
+    boardEl.appendChild(el);
+    cellEls.push({ el, num, noteEls });
+  }
+
+  const keyEls = [];
+  for (let d = 1; d <= 9; d++) {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'key';
+    b.dataset.d = d;
+    b.setAttribute('aria-label', '填入 ' + d);
+    const num = document.createElement('b'); num.textContent = d;
+    const rem = document.createElement('i'); rem.textContent = '9';
+    b.appendChild(num); b.appendChild(rem);
+    keysEl.appendChild(b);
+    keyEls.push(b);
+  }
+
+  /* ---------- Preferences / Best / Theme ---------- */
+  function loadPrefs() {
+    try {
+      const p = JSON.parse(localStorage.getItem(PREF_KEY) || '{}');
+      prefs.sound = p.sound !== false;
+      prefs.check = p.check !== false;
+      prefs.clean = p.clean !== false;
+      prefs.dark = (typeof p.dark === 'boolean') ? p.dark : window.matchMedia('(prefers-color-scheme: dark)').matches;
+      prefs.lastLevel = LEVELS[p.lastLevel] ? p.lastLevel : 'easy';
+    } catch (e) {
+      prefs.dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+    }
+  }
+  function savePrefs() {
+    try {
+      localStorage.setItem(PREF_KEY, JSON.stringify({
+        sound: prefs.sound, check: prefs.check, clean: prefs.clean, dark: prefs.dark,
+        lastLevel: state.level || prefs.lastLevel,
+      }));
+    } catch (e) {}
+  }
+  function applyTheme() {
+    document.documentElement.dataset.theme = prefs.dark ? 'dark' : 'light';
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.content = prefs.dark ? '#10141d' : '#efe8d9';
+  }
+  function loadBest() {
+    try {
+      const b = JSON.parse(localStorage.getItem(BEST_KEY) || '{}');
+      for (const k of LEVEL_ORDER) if (typeof b[k] === 'number' && b[k] > 0) state.best[k] = b[k];
+    } catch (e) {}
+  }
+  function saveBest() {
+    try { localStorage.setItem(BEST_KEY, JSON.stringify(state.best)); } catch (e) {}
+  }
+
+  /* ---------- Timer ---------- */
+  function elapsedNow() {
+    return state.elapsedMs + (state.runStart != null ? Math.max(0, performance.now() - state.runStart) : 0);
+  }
+  function startTimer() {
+    if (state.runStart == null && !state.paused && !state.finished && !state.generating) state.runStart = performance.now();
+  }
+  function stopTimer() {
+    if (state.runStart != null) {
+      state.elapsedMs += Math.max(0, performance.now() - state.runStart);
+      state.runStart = null;
+    }
+  }
+  function fmtTime(ms) {
+    const total = Math.max(0, Math.floor(ms / 1000));
+    const h = Math.floor(total / 3600), m = Math.floor((total % 3600) / 60), s = total % 60;
+    const mm = String(m).padStart(2, '0'), ss = String(s).padStart(2, '0');
+    return h > 0 ? h + ':' + mm + ':' + ss : mm + ':' + ss;
+  }
+  function timerTick() {
+    const t = fmtTime(elapsedNow());
+    if (timerEl.textContent !== t) timerEl.textContent = t;
+  }
+
+  /* ---------- Snapshot / History ---------- */
+  function snapshot() {
+    return {
+      v: state.values.slice(), n: state.notes.slice(), h: state.hinted.slice(),
+      m: state.mistakes, hu: state.hintsUsed,
+    };
+  }
+  function pushHistory() {
+    state.history.push(snapshot());
+    if (state.history.length > 400) state.history.shift();
+    state.redo = [];
+  }
+  function restoreSnap(s) {
+    state.values = s.v.slice();
+    state.notes = s.n.slice();
+    state.hinted = s.h.slice();
+    state.mistakes = s.m;
+    state.hintsUsed = s.hu;
+  }
+
+  /* ---------- Save / Restore ---------- */
+  function saveSnapshot() {
+    if (state.generating || !state.puzzle.length) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        lv: state.level, p: state.puzzle, s: state.solution, v: state.values,
+        n: state.notes, h: state.hinted,
+        e: Math.round(elapsedNow()), m: state.mistakes, hu: state.hintsUsed,
+        fin: state.finished ? 1 : 0,
+      }));
+    } catch (e) {}
+  }
+  function loadSaved() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return false;
+      const d = JSON.parse(raw);
+      if (!d || !LEVELS[d.lv] || !Array.isArray(d.p) || d.p.length !== 81 ||
+        !Array.isArray(d.s) || d.s.length !== 81 || !Array.isArray(d.v) || d.v.length !== 81) return false;
+      if (d.fin) return false;
+      const p = d.p.map(Number), s = d.s.map(Number), v = d.v.map(Number);
+      for (let i = 0; i < 81; i++) {
+        if (!(s[i] >= 1 && s[i] <= 9)) return false;
+        if (p[i] && p[i] !== s[i]) return false;
+        if (!p[i] && v[i] !== 0 && v[i] !== s[i]) { /* 允许开启纠错时留下的错数，按原样恢复 */ }
+      }
+      state.level = d.lv;
+      state.puzzle = p; state.solution = s; state.values = v;
+      state.notes = Array.isArray(d.n) && d.n.length === 81 ? d.n.map(Number) : new Array(81).fill(0);
+      state.hinted = Array.isArray(d.h) && d.h.length === 81 ? d.h.map(Number) : new Array(81).fill(0);
+      state.elapsedMs = Number(d.e) > 0 ? Number(d.e) : 0;
+      state.mistakes = Number(d.m) || 0;
+      state.hintsUsed = Number(d.hu) || 0;
+      state.history = []; state.redo = [];
+      return true;
+    } catch (e) { return false; }
+  }
+
+  /* ---------- Rendering ---------- */
+  function computeConflicts(values) {
+    const bad = new Uint8Array(81);
+    for (let i = 0; i < 81; i++) {
+      const v = values[i];
+      if (!v) continue;
+      for (const j of peers[i]) if (values[j] === v) { bad[i] = 1; bad[j] = 1; }
+    }
+    return bad;
+  }
+
+  function paintAll() {
+    const values = state.values, puzzle = state.puzzle, solution = state.solution, notes = state.notes, sel = state.sel;
+    const selDigit = sel >= 0 ? values[sel] : 0;
+    const selR = sel >= 0 ? (sel / 9) | 0 : -1;
+    const selC = sel >= 0 ? sel % 9 : -1;
+    const selB = sel >= 0 ? boxOf(sel) : -1;
+    const conflict = computeConflicts(values);
+    const counts = new Array(10).fill(0);
+
+    for (let i = 0; i < 81; i++) {
+      const v = values[i];
+      if (v) counts[v]++;
+      const c = cellEls[i];
+      const given = puzzle[i] !== 0;
+      let cls = 'cell';
+      if (given) cls += ' given';
+      else if (v) cls += state.hinted[i] ? ' hint' : ' user';
+      if (!given && v) {
+        if (prefs.check && v !== solution[i]) cls += ' wrong';
+        else if (!prefs.check && conflict[i]) cls += ' conflict';
+      }
+      if (sel === i) cls += ' sel';
+      else if (sel >= 0) {
+        if ((((i / 9) | 0) === selR) || (i % 9 === selC) || (boxOf(i) === selB)) cls += ' peer';
+        if (selDigit && v === selDigit) cls += ' same';
+      }
+      c.el.className = cls;
+      c.num.textContent = v ? String(v) : '';
+      const nm = notes[i] || 0;
+      for (let d = 1; d <= 9; d++) {
+        const on = !v && (nm & (1 << (d - 1)));
+        c.noteEls[d - 1].className = on ? ('on' + (selDigit === d ? ' hl' : '')) : '';
+      }
+      c.el.setAttribute('aria-label', '第' + (((i / 9) | 0) + 1) + '行第' + ((i % 9) + 1) + '列' + (v ? '，' + v : '，空'));
+    }
+
+    for (let d = 1; d <= 9; d++) {
+      const k = keyEls[d - 1];
+      const rem = 9 - counts[d];
+      k.classList.toggle('done', rem <= 0);
+      k.classList.toggle('active', selDigit === d);
+      k.lastChild.textContent = rem <= 0 ? '✓' : String(rem);
+    }
+
+    mistakeEl.textContent = state.mistakes;
+    hintEl.textContent = state.hintsUsed;
+    undoBtn.disabled = state.history.length === 0 || state.finished;
+    redoBtn.disabled = state.redo.length === 0 || state.finished;
+    notesBtn.classList.toggle('on', state.notesMode);
+    notesBtn.setAttribute('aria-pressed', state.notesMode ? 'true' : 'false');
+    for (const t of tabEls) {
+      const on = t.dataset.level === state.level;
+      t.classList.toggle('active', on);
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+    }
+    const b = state.best[state.level];
+    bestEl.textContent = b != null ? fmtTime(b * 1000) : '暂无';
+  }
+
+  /* ---------- Animations ---------- */
+  function animatePop(i) {
+    const el = cellEls[i].num;
+    if (el.animate) {
+      el.animate([
+        { transform: 'scale(1.35)', opacity: .15 },
+        { transform: 'scale(1)', opacity: 1 },
+      ], { duration: 200, easing: 'cubic-bezier(.2,.8,.3,1.15)' });
+    }
+  }
+  function animateShake(i) {
+    const el = cellEls[i].el;
+    if (el.animate) {
+      el.animate([
+        { transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' },
+        { transform: 'translateX(-3px)' }, { transform: 'translateX(3px)' }, { transform: 'translateX(0)' },
+      ], { duration: 320, easing: 'ease-in-out' });
+    }
+  }
+  function flashCompletedUnits(i) {
+    for (const u of cellUnits[i]) {
+      const cells = units[u];
+      let full = true;
+      for (const j of cells) if (state.values[j] === 0) { full = false; break; }
+      if (!full) continue;
+      cells.forEach((j, k) => {
+        const num = cellEls[j].num;
+        if (num.animate) {
+          num.animate([
+            { transform: 'scale(1)' }, { transform: 'scale(1.16)' }, { transform: 'scale(1)' },
+          ], { duration: 420, delay: k * 22, easing: 'ease-out' });
+        }
+      });
+    }
+  }
+
+  /* ---------- Toast ---------- */
+  let toastTimer = 0;
+  function showToast(text, ms = 3200) {
+    toastEl.textContent = text;
+    toastEl.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.remove('show'), ms);
+  }
+
+  /* ---------- Core Actions ---------- */
+  function inputDigit(d) {
+    if (state.paused || state.finished || state.generating) return;
+    const i = state.sel;
+    if (i < 0 || state.puzzle[i] !== 0) return;
+    const cur = state.values[i];
+    if (state.notesMode) {
+      if (cur !== 0) return;
+      pushHistory();
+      state.notes[i] ^= 1 << (d - 1);
+      sfx.note();
+      paintAll(); saveSnapshot();
+      return;
+    }
+    if (cur === d) {
+      pushHistory();
+      state.values[i] = 0;
+      state.hinted[i] = 0;
+      sfx.erase();
+      paintAll(); saveSnapshot();
+      return;
+    }
+    // set new value
+    pushHistory();
+    state.values[i] = d;
+    state.hinted[i] = 0;
+    state.notes[i] = 0;
+    const bit = 1 << (d - 1);
+    if (prefs.clean) for (const j of peers[i]) if (state.values[j] === 0) state.notes[j] &= ~bit;
+    const isWrong = d !== state.solution[i];
+    if (prefs.check && isWrong) {
+      state.mistakes++;
+      sfx.error();
+      paintAll(); saveSnapshot();
+      animateShake(i);
+    } else {
+      sfx.place();
+      paintAll(); saveSnapshot();
+      animatePop(i);
+      if (!isWrong) flashCompletedUnits(i);
+    }
+    checkWin();
+  }
+
+  function eraseCell() {
+    if (state.paused || state.finished || state.generating) return;
+    const i = state.sel;
+    if (i < 0 || state.puzzle[i] !== 0) return;
+    if (state.values[i] === 0 && state.notes[i] === 0) return;
+    pushHistory();
+    state.values[i] = 0;
+    state.hinted[i] = 0;
+    state.notes[i] = 0;
+    sfx.erase();
+    paintAll(); saveSnapshot();
+  }
+
+  function toggleNotes() {
+    if (state.paused || state.finished || state.generating) return;
+    state.notesMode = !state.notesMode;
+    paintAll();
+  }
+
+  function doUndo() {
+    if (state.paused || state.finished || state.generating) return;
+    if (!state.history.length) return;
+    state.redo.push(snapshot());
+    restoreSnap(state.history.pop());
+    paintAll(); saveSnapshot();
+  }
+  function doRedo() {
+    if (state.paused || state.finished || state.generating) return;
+    if (!state.redo.length) return;
+    state.history.push(snapshot());
+    restoreSnap(state.redo.pop());
+    paintAll(); saveSnapshot();
+  }
+
+  function unitLabel(u) { return u < 9 ? '第' + (u + 1) + '行' : u < 18 ? '第' + (u - 8) + '列' : '第' + (u - 17) + '宫'; }
+
+  function hiddenSingleInUnit(u, values, cand) {
+    const cells = units[u];
+    let present = 0;
+    for (const i of cells) if (values[i]) present |= 1 << (values[i] - 1);
+    for (let d = 1; d <= 9; d++) {
+      const bit = 1 << (d - 1);
+      if (present & bit) continue;
+      let pos = -1, cnt = 0;
+      for (const i of cells) {
+        if (values[i] === 0 && (cand[i] & bit)) { cnt++; pos = i; if (cnt > 1) break; }
+      }
+      if (cnt === 1) return { index: pos, digit: d };
+    }
+    return null;
+  }
+
+  // 只在指定格子里找“隐性唯一”：某个数字在所在行/列/宫里只能放在这一格
+  function hiddenSingleForCell(cell, values, cand) {
+    for (const u of cellUnits[cell]) {
+      const cells = units[u];
+      let present = 0;
+      for (const i of cells) if (values[i]) present |= 1 << (values[i] - 1);
+      for (let d = 1; d <= 9; d++) {
+        const bit = 1 << (d - 1);
+        if (present & bit) continue;
+        if (!(cand[cell] & bit)) continue;
+        let cnt = 0;
+        for (const i of cells) {
+          if (values[i] === 0 && (cand[i] & bit)) { cnt++; if (cnt > 1) break; }
+        }
+        if (cnt === 1) return { digit: d, unit: u };
+      }
+    }
+    return null;
+  }
+
+  function doHint() {
+    if (state.generating || state.finished) return;
+    if (state.paused) { showToast('游戏已暂停，先点「继续游戏」'); return; }
+    const values = state.values;
+    // 1) 先把填错的格子清掉
+    const wrong = [];
+    for (let i = 0; i < 81; i++) {
+      if (state.puzzle[i] === 0 && values[i] !== 0 && values[i] !== state.solution[i]) wrong.push(i);
+    }
+    if (wrong.length) {
+      pushHistory();
+      for (const i of wrong) { state.values[i] = 0; state.hinted[i] = 0; }
+      const i0 = wrong.includes(state.sel) ? state.sel : wrong[0];
+      state.sel = i0;
+      sfx.erase();
+      paintAll(); saveSnapshot();
+      showToast('第' + (((i0 / 9) | 0) + 1) + '行第' + ((i0 % 9) + 1) + '列填错了，已帮你清掉，再想想。');
+      return;
+    }
+
+    const cand = candidatesOf(values);
+    const avail = (i) => state.puzzle[i] === 0 && values[i] === 0;
+    const posText = (i) => '第' + (((i / 9) | 0) + 1) + '行第' + ((i % 9) + 1) + '列';
+    let target = -1, digit = 0, reason = '';
+    const sel = state.sel;
+
+    if (sel >= 0 && avail(sel) && popcount(cand[sel]) === 1) {
+      target = sel; digit = bitIndex(cand[sel]) + 1;
+      reason = '这一格只剩候选数 ' + digit + '，填它没错。';
+    }
+    if (target < 0 && sel >= 0 && avail(sel)) {
+      const hit = hiddenSingleForCell(sel, values, cand);
+      if (hit) {
+        target = sel; digit = hit.digit;
+        reason = unitLabel(hit.unit) + '里，数字 ' + digit + ' 只能放在这一格。';
+      }
+    }
+    if (target < 0) {
+      for (let i = 0; i < 81; i++) {
+        if (avail(i) && popcount(cand[i]) === 1) {
+          target = i; digit = bitIndex(cand[i]) + 1;
+          reason = posText(i) + '只剩候选数 ' + digit + '。';
+          break;
+        }
+      }
+    }
+    if (target < 0) {
+      outer:
+      for (let u = 0; u < units.length; u++) {
+        const res = hiddenSingleInUnit(u, values, cand);
+        if (res) {
+          target = res.index; digit = res.digit;
+          reason = unitLabel(u) + '里，数字 ' + digit + ' 只能放在' + posText(target) + '。';
+          break outer;
+        }
+      }
+    }
+    if (target < 0) {
+      let t = (sel >= 0 && avail(sel)) ? sel : -1;
+      if (t < 0) for (let i = 0; i < 81; i++) if (avail(i)) { t = i; break; }
+      if (t < 0) return;
+      target = t; digit = state.solution[t];
+      reason = '这一步需要更进阶的技巧，先帮你填上 ' + digit + '。';
+    }
+
+    pushHistory();
+    state.hinted[target] = 1;
+    state.values[target] = digit;
+    state.notes[target] = 0;
+    const bit = 1 << (digit - 1);
+    if (prefs.clean) for (const j of peers[target]) if (state.values[j] === 0) state.notes[j] &= ~bit;
+    state.hintsUsed++;
+    state.sel = target;
+    sfx.hint();
+    paintAll(); saveSnapshot();
+    animatePop(target);
+    flashCompletedUnits(target);
+    showToast(reason);
+    checkWin();
+  }
+
+  function doAutoNotes() {
+    if (state.generating || state.finished) return;
+    if (state.paused) { showToast('游戏已暂停，先点「继续游戏」'); return; }
+    const cand = candidatesOf(state.values);
+    const nextNotes = state.notes.slice();
+    let changed = false;
+    for (let i = 0; i < 81; i++) {
+      if (state.puzzle[i] === 0 && state.values[i] === 0) {
+        if (nextNotes[i] !== cand[i]) { nextNotes[i] = cand[i]; changed = true; }
+      }
+    }
+    if (!changed) { showToast('没有可以标注的空格'); return; }
+    pushHistory();
+    state.notes = nextNotes;
+    sfx.note();
+    paintAll(); saveSnapshot();
+    showToast('已为空格标注全部候选数');
+  }
+
+  /* ---------- Win ---------- */
+  function checkWin() {
+    if (state.finished) return;
+    for (let i = 0; i < 81; i++) if (state.values[i] !== state.solution[i]) return;
+    finishGame();
+  }
+  function finishGame() {
+    if (state.finished) return;
+    state.finished = true;
+    stopTimer();
+    const secs = Math.max(1, Math.floor(elapsedNow() / 1000));
+    const prev = state.best[state.level];
+    const isRecord = prev == null || secs < prev;
+    if (isRecord) { state.best[state.level] = secs; saveBest(); }
+    state.notesMode = false;
+    paintAll(); saveSnapshot();
+    sfx.win();
+    confetti.launch();
+    setTimeout(() => { if (state.finished) showWinDialog(isRecord, secs); }, 480);
+  }
+  function showWinDialog(isRecord, secs) {
+    winLevel.textContent = LEVELS[state.level].label + ' · 完成';
+    winTime.textContent = fmtTime(secs * 1000);
+    winMistakes.textContent = state.mistakes;
+    winHints.textContent = state.hintsUsed;
+    winSub.textContent = isRecord ? '新纪录！' : '本难度最佳 ' + fmtTime(state.best[state.level] * 1000);
+    const nxt = NEXT_LEVEL[state.level];
+    if (nxt) { winNext.hidden = false; winNext.textContent = '挑战「' + LEVELS[nxt].label + '」'; }
+    else winNext.hidden = true;
+    if (!winDlg.open) winDlg.showModal();
+  }
+
+  /* ---------- Pause ---------- */
+  function updatePauseButton() {
+    pauseBtn.innerHTML = state.paused ? ICON_PLAY : ICON_PAUSE;
+    pauseBtn.title = state.paused ? '继续 (P)' : '暂停 (P)';
+    pauseBtn.setAttribute('aria-label', state.paused ? '继续' : '暂停');
+    appEl.classList.toggle('paused', state.paused);
+  }
+  function togglePause(force) {
+    if (state.generating || state.finished) return;
+    const shouldPause = force !== undefined ? force : !state.paused;
+    if (shouldPause === state.paused) return;
+    if (shouldPause) {
+      stopTimer();
+      state.paused = true;
+      pauseVeil.hidden = false;
+    } else {
+      state.paused = false;
+      pauseVeil.hidden = true;
+      startTimer();
+    }
+    updatePauseButton();
+    saveSnapshot();
+  }
+
+  /* ---------- New game ---------- */
+  let genToken = 0;
+  async function startNewGame(level) {
+    if (!LEVELS[level]) level = 'easy';
+    const token = ++genToken;
+    state.generating = true;
+    stopTimer();
+    state.paused = false;
+    state.finished = false;
+    pauseVeil.hidden = true;
+    updatePauseButton();
+    genVeil.hidden = false;
+    await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
+    const t0 = performance.now();
+    let result = null;
+    try { result = generatePuzzle(level); } catch (err) { console.error(err); }
+    if (!result) { try { result = generatePuzzle('easy'); level = 'easy'; } catch (err) { console.error(err); } }
+    if (!result) { // 理论上不会发生
+      state.generating = false; genVeil.hidden = true; startTimer(); return;
+    }
+    const wait = Math.max(0, 240 - (performance.now() - t0));
+    if (wait > 0) await new Promise((r) => setTimeout(r, wait));
+    if (token !== genToken) return;
+    state.level = level;
+    state.puzzle = result.puzzle;
+    state.solution = result.solution;
+    state.values = result.puzzle.slice();
+    state.notes = new Array(81).fill(0);
+    state.hinted = new Array(81).fill(0);
+    state.sel = -1;
+    state.notesMode = false;
+    state.mistakes = 0; state.hintsUsed = 0;
+    state.elapsedMs = 0; state.runStart = null;
+    state.paused = false; state.finished = false; state.generating = false;
+    state.history = []; state.redo = [];
+    prefs.lastLevel = level; savePrefs();
+    genVeil.hidden = true;
+    toastEl.classList.remove('show');
+    startTimer();
+    updatePauseButton();
+    paintAll();
+    saveSnapshot();
+    timerTick();
+  }
+
+  function hasProgress() {
+    for (let i = 0; i < 81; i++) {
+      if (state.puzzle[i] === 0 && (state.values[i] !== 0 || state.notes[i] !== 0)) return true;
+    }
+    return false;
+  }
+  function requestNewGame(level) {
+    if (state.generating) return;
+    if (!state.finished && hasProgress()) {
+      askConfirm('开始新的一局？', '当前「' + LEVELS[state.level].label + '」这一局的进度不会保留。', '开始新局')
+        .then((ok) => { if (ok) startNewGame(level); });
+    } else {
+      startNewGame(level);
+    }
+  }
+
+  /* ---------- Confirm dialog ---------- */
+  let confirmResolve = null;
+  function askConfirm(title, text, okLabel) {
+    return new Promise((resolve) => {
+      confirmResolve = resolve;
+      confirmTitle.textContent = title;
+      confirmText.textContent = text;
+      confirmOk.textContent = okLabel || '确定';
+      if (!confirmDlg.open) confirmDlg.showModal();
+    });
+  }
+  function settleConfirm(val) {
+    if (!confirmResolve) return;
+    const r = confirmResolve;
+    confirmResolve = null;
+    if (confirmDlg.open) confirmDlg.close();
+    r(val);
+  }
+  confirmOk.addEventListener('click', () => settleConfirm(true));
+  confirmCancel.addEventListener('click', () => settleConfirm(false));
+  confirmDlg.addEventListener('cancel', (e) => { e.preventDefault(); settleConfirm(false); });
+  confirmDlg.addEventListener('click', (e) => { if (e.target === confirmDlg) settleConfirm(false); });
+
+  /* ---------- Help dialog ---------- */
+  function openHelp() {
+    checkToggle.checked = prefs.check;
+    cleanToggle.checked = prefs.clean;
+    soundToggle.checked = prefs.sound;
+    darkToggle.checked = prefs.dark;
+    if (!helpDlg.open) helpDlg.showModal();
+  }
+  helpBtn.addEventListener('click', openHelp);
+  helpClose.addEventListener('click', () => helpDlg.close());
+  helpDlg.addEventListener('click', (e) => { if (e.target === helpDlg) helpDlg.close(); });
+
+  checkToggle.addEventListener('change', () => { prefs.check = checkToggle.checked; savePrefs(); paintAll(); });
+  cleanToggle.addEventListener('change', () => { prefs.clean = cleanToggle.checked; savePrefs(); });
+  soundToggle.addEventListener('change', () => {
+    prefs.sound = soundToggle.checked; savePrefs();
+    if (prefs.sound) sfx.note();
+  });
+  darkToggle.addEventListener('change', () => { prefs.dark = darkToggle.checked; savePrefs(); applyTheme(); });
+  autoNotesBtn.addEventListener('click', () => {
+    if (helpDlg.open) helpDlg.close();
+    doAutoNotes();
+  });
+
+  /* ---------- Other bindings ---------- */
+  boardEl.addEventListener('click', (e) => {
+    if (state.generating || state.paused) return;
+    const cell = e.target.closest('.cell');
+    if (!cell) return;
+    state.sel = +cell.dataset.i;
+    paintAll();
+  });
+
+  keysEl.addEventListener('click', (e) => {
+    const k = e.target.closest('.key');
+    if (k) inputDigit(+k.dataset.d);
+  });
+
+  undoBtn.addEventListener('click', doUndo);
+  redoBtn.addEventListener('click', doRedo);
+  eraseBtn.addEventListener('click', eraseCell);
+  notesBtn.addEventListener('click', toggleNotes);
+  hintBtn.addEventListener('click', doHint);
+  pauseBtn.addEventListener('click', () => togglePause());
+  $('resumeBtn').addEventListener('click', () => togglePause(false));
+  newBtn.addEventListener('click', () => requestNewGame(state.level));
+  for (const t of tabEls) t.addEventListener('click', () => requestNewGame(t.dataset.level));
+
+  winAgain.addEventListener('click', () => { winDlg.close(); startNewGame(state.level); });
+  winNext.addEventListener('click', () => {
+    const nxt = NEXT_LEVEL[state.level];
+    winDlg.close();
+    if (nxt) startNewGame(nxt);
+  });
+  winClose.addEventListener('click', () => winDlg.close());
+  winDlg.addEventListener('click', (e) => { if (e.target === winDlg) winDlg.close(); });
+
+  window.addEventListener('keydown', (e) => {
+    if (document.querySelector('dialog[open]')) return;
+    if (e.isComposing) return;
+    const k = e.key;
+    if (e.ctrlKey || e.metaKey) {
+      const lk = k.toLowerCase();
+      if (lk === 'z') { e.preventDefault(); if (e.shiftKey) doRedo(); else doUndo(); return; }
+      if (lk === 'y') { e.preventDefault(); doRedo(); return; }
+      return;
+    }
+    if (e.altKey) return;
+    if (k >= '1' && k <= '9') { e.preventDefault(); inputDigit(+k); return; }
+    if (k === 'Backspace' || k === 'Delete' || k === '0') { e.preventDefault(); eraseCell(); return; }
+    if (k.startsWith('Arrow')) {
+      e.preventDefault();
+      if (state.paused || state.generating) return;
+      if (state.sel < 0) { state.sel = 40; paintAll(); return; }
+      let r = (state.sel / 9) | 0, c = state.sel % 9;
+      if (k === 'ArrowUp') r = Math.max(0, r - 1);
+      else if (k === 'ArrowDown') r = Math.min(8, r + 1);
+      else if (k === 'ArrowLeft') c = Math.max(0, c - 1);
+      else if (k === 'ArrowRight') c = Math.min(8, c + 1);
+      state.sel = r * 9 + c;
+      paintAll();
+      return;
+    }
+    if (k === 'n' || k === 'N') { toggleNotes(); return; }
+    if (k === 'h' || k === 'H') { doHint(); return; }
+    if (k === 'p' || k === 'P') { togglePause(); return; }
+    if (k === ' ' || k === 'Spacebar') { e.preventDefault(); toggleNotes(); }
+  });
+
+  /* ---------- Resize handling for cell font ---------- */
+  function syncCellSize() {
+    const w = boardEl.clientWidth;
+    if (w > 0) boardEl.style.setProperty('--u', (w / 9) + 'px');
+  }
+  if (window.ResizeObserver) new ResizeObserver(syncCellSize).observe(boardEl);
+  window.addEventListener('resize', syncCellSize);
+
+  /* ---------- Init ---------- */
+  function init() {
+    loadPrefs();
+    loadBest();
+    applyTheme();
+    updatePauseButton();
+    if (loadSaved()) {
+      state.paused = false; state.finished = false; state.generating = false;
+      state.sel = -1; state.notesMode = false;
+      startTimer();
+      paintAll();
+      timerTick();
+      savePrefs();
+    } else {
+      startNewGame(prefs.lastLevel || 'easy');
+    }
+    syncCellSize();
+    setInterval(timerTick, 200);
+    setInterval(() => {
+      if (!state.paused && !state.finished && !state.generating) saveSnapshot();
+    }, 5000);
+    window.addEventListener('pagehide', () => saveSnapshot());
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden) {
+        if (!state.paused && !state.finished && !state.generating) togglePause(true);
+        saveSnapshot();
+      }
+    });
+  }
+  init();
+})();
+</script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v71 站点资料维护：同步应用名称与说明文档）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v72 新增《数独 · 九宫格》）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -31,7 +31,8 @@ var MEDIA_INVALIDATIONS = {
   'games-20270102-v67': ['games/chifeng/index.html'],
   'games-20270102-v68': ['games/game2048/index.html'],
   'games-20270102-v69': ['games/rubberband/index.html'],
-  'games-20270102-v70': ['games/watermelon/mobile.html', 'games/watermelon/desktop.html', 'games/trap/index.html']
+  'games-20270102-v70': ['games/watermelon/mobile.html', 'games/watermelon/desktop.html', 'games/trap/index.html'],
+  'games-20270102-v72': ['games/sudoku/index.html']
 };
 
 // 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删

@@ -86,6 +86,7 @@
     var sp = SPECS[slug];
     var v = numOrNull(score);
     if (!sp || v === null) return '—';
+    if (typeof sp.format === 'function') return sp.format(v);
     if (sp.better === 'low') {
       if (sp.time === 'lap') {
         var total = v / 1000;
@@ -348,6 +349,31 @@
         var t = o ? numOrNull(o.bestTime) : null;
         if (t === null || t <= 0) return null;
         return Math.round(t * 1000);
+      }
+    },
+    sudoku: {
+      label: '最佳通关', unit: '', better: 'high', kind: 'stored', min: 10000001, max: 50000000,
+      read: function () {
+        var o = readJSON('sudoku_v1_best');
+        if (!o) return null;
+        var order = ['easy', 'medium', 'hard', 'expert'];
+        for (var i = order.length - 1; i >= 0; i--) {
+          var secs = numOrNull(o[order[i]]);
+          if (secs !== null && secs > 0) {
+            secs = Math.min(Math.round(secs), 9999999);
+            return (i + 1) * 10000000 + (10000000 - Math.max(1, secs));
+          }
+        }
+        return null;
+      },
+      format: function (v) {
+        var rank = Math.floor(v / 10000000);
+        var names = ['简单', '中等', '困难', '专家'];
+        var name = names[rank - 1] || '';
+        var secs = 10000000 - (v % 10000000);
+        var h = Math.floor(secs / 3600), m = Math.floor((secs % 3600) / 60), s = secs % 60;
+        var clock = (h > 0 ? h + ':' + (m < 10 ? '0' : '') + m : m) + ':' + (s < 10 ? '0' : '') + s;
+        return name + ' · ' + clock;
       }
     }
   };
