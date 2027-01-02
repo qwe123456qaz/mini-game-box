@@ -375,6 +375,21 @@
         var clock = (h > 0 ? h + ':' + (m < 10 ? '0' : '') + m : m) + ':' + (s < 10 ? '0' : '') + s;
         return name + ' · ' + clock;
       }
+    },
+    pvz: {
+      label: '无尽最高波数', unit: '波', better: 'high', kind: 'stored', min: 1, max: 99999,
+      read: function () {
+        var best = null;
+        try {
+          for (var m = 0; m < 5; m++) {
+            for (var l = 0; l < 3; l++) {
+              var w = numOrNull(readLS('gardenDual-best-' + m + '-' + l));
+              if (w !== null && w > 0 && (best === null || w > best)) best = Math.floor(w);
+            }
+          }
+        } catch (e) { /* ignore */ }
+        return best;
+      }
     }
   };
 
