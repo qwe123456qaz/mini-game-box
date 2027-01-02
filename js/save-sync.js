@@ -1,8 +1,10 @@
 // mini游戏盒 · 账号云存档同步（把 localStorage 里的游戏存档按「键」同步到账号）
 // 约定：xd_ 开头的键是站内自用（登录态、最近在玩、同步指纹），不同步；其余键全部视为游戏存档。
+// 《赤锋行动》的 redline/sortie-v1 是当前浏览器临时对局暂存（开发说明也明确只在当前浏览器保留），不上传云端，避免跨设备续战串档或频繁写入。
 // 流程：进游戏前 prepare() 拉云端并做合并（本机没动过的键以云端为准，本机新改的键上传）→ 游戏运行中每 1.4 秒对比一次，有变化就上传/删除。
 (function () {
   var PREFIX = 'xd_';
+  var EPHEMERAL = { 'redline/sortie-v1': 1 };
   var POLL_MS = 1400;
   var cfg = window.XD_AUTH || {};
   var auth = window.XD.Auth;
@@ -32,7 +34,7 @@
     try {
       for (var i = 0; i < localStorage.length; i++) {
         var k = localStorage.key(i);
-        if (!k || k.indexOf(PREFIX) === 0) continue;
+        if (!k || k.indexOf(PREFIX) === 0 || EPHEMERAL[k]) continue;
         o[k] = localStorage.getItem(k);
       }
     } catch (e) { /* ignore */ }
@@ -114,7 +116,7 @@
         if (!Array.isArray(rows)) throw new Error('返回格式不对');
         var remote = {};
         rows.forEach(function (row) {
-          if (row && typeof row.slot === 'string') remote[row.slot] = (typeof row.data === 'string') ? row.data : JSON.stringify(row.data);
+          if (row && typeof row.slot === 'string' && !EPHEMERAL[row.slot]) remote[row.slot] = (typeof row.data === 'string') ? row.data : JSON.stringify(row.data);
         });
         var local = snapshot();
         var pushObj = {}, pushCount = 0, metaDirty = false;
@@ -186,6 +188,7 @@
 
   function watch() {
     stop();
+    active = true; // prepare() 已成功，重新开始轮询上传（stop() 会清掉 active，这里要恢复）
     last = snapshot();
     timer = setInterval(tick, POLL_MS);
     if (!bound) {
