@@ -1,6 +1,7 @@
 // mini游戏盒 · 账号云存档同步（把 localStorage 里的游戏存档按「键」同步到账号）
 // 约定：xd_ 开头的键是站内自用（登录态、最近在玩、同步指纹），不同步；其余键全部视为游戏存档。
 // 《赤锋行动》的 redline/sortie-v1 是当前浏览器临时对局暂存（开发说明也明确只在当前浏览器保留），不上传云端，避免跨设备续战串档或频繁写入。
+// 《2048游戏》的 game2048-best-v1 只保留更高分，避免旧设备较低的最高分覆盖云端更高成绩。
 // 流程：进游戏前 prepare() 拉云端并做合并（本机没动过的键以云端为准，本机新改的键上传）→ 游戏运行中每 1.4 秒对比一次，有变化就上传/删除。
 (function () {
   var PREFIX = 'xd_';
@@ -62,6 +63,11 @@
     if (l.stage !== r.stage) return l.stage > r.stage ? 'local' : 'remote';
     if (l.wins !== r.wins) return l.wins > r.wins ? 'local' : 'remote';
     return null;
+  }
+  function pickNumberMax(lval, rval) {
+    var l = Number(lval), r = Number(rval);
+    if (!isFinite(l) || !isFinite(r) || l === r) return null;
+    return l > r ? 'local' : 'remote';
   }
   function setStatus(st, text) {
     status = { state: st, text: text };
@@ -128,7 +134,7 @@
             try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
             meta[slot] = fnv(rval); metaDirty = true; return;
           }
-          var winner = slot === 'redline/operation-v1' ? pickRedline(lval, rval) : null;
+          var winner = slot === 'redline/operation-v1' ? pickRedline(lval, rval) : (slot === 'game2048-best-v1' ? pickNumberMax(lval, rval) : null);
           if (winner === 'remote' || (winner === null && meta[slot] !== undefined && meta[slot] === fnv(lval))) { // 云端进度更高或本机没动过 → 采用云端
             try { localStorage.setItem(slot, rval); } catch (e) { /* ignore */ }
             meta[slot] = fnv(rval); metaDirty = true;

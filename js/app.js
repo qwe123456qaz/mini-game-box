@@ -177,7 +177,7 @@
   function inCat(g, cat) { return cat === 'all' || (g.cats || []).indexOf(cat) >= 0; }
 
   // 游玩量加载前先用已知热度顺序兜底，避免真实次数回来时卡片整片跳位
-  var POPULAR_FALLBACK = ['moying', 'wuyiba', 'shenzhou', 'liars', 'slingshot', 'sqgta', 'drawonline', 'drawguess', 'mahjong', 'ski', 'kof', 'siji', 'luhuoling', 'gomoku', 'nightshift', 'trap', 'race', 'watermelon', 'chifeng'];
+  var POPULAR_FALLBACK = ['moying', 'wuyiba', 'shenzhou', 'liars', 'slingshot', 'sqgta', 'drawonline', 'drawguess', 'mahjong', 'ski', 'kof', 'siji', 'luhuoling', 'gomoku', 'nightshift', 'trap', 'race', 'watermelon', 'chifeng', 'game2048'];
 
   // 按游玩量排行：次数从高到低；没拿到数据（或次数相同）时按已知热度顺序兜底
   function orderedGames() {

@@ -336,6 +336,10 @@
         if (a === null && b === null) return null;
         return Math.max(a === null ? 0 : a, b === null ? 0 : b);
       }
+    },
+    game2048: {
+      label: '最高分', unit: '分', better: 'high', kind: 'stored', min: 1, max: 99999999,
+      read: function () { return numOrNull(readLS('game2048-best-v1')); }
     }
   };
 
