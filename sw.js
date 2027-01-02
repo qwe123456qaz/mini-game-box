@@ -1,4 +1,4 @@
-// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v75《植物大战僵尸 · 双阵营》双人联机改为站内直连，无需下载）
+// mini游戏盒 · Service Worker（v9c 雾霾蓝 · 性能优化版 · v76《植物大战僵尸 · 双阵营》新版本：墓碑产阳光、自动收阳光、画面与攻击细节升级）
 // 规则：
 // 1) games/、covers/ 放进固定不变的 mgb-media-v2：本机有就直接返回，更新网站不删除
 // 2) 门户/播放页放进固定 mgb-shell-main：先用缓存秒开，同时后台更新，不再因版本升级清空缓存
@@ -35,7 +35,8 @@ var MEDIA_INVALIDATIONS = {
   'games-20270102-v72': ['games/sudoku/index.html'],
   'games-20270102-v73': ['games/pvz/index.html'],
   'games-20270102-v74': ['games/pvz/index.html'],
-  'games-20270102-v75': ['games/pvz/index.html']
+  'games-20270102-v75': ['games/pvz/index.html'],
+  'games-20270102-v76': ['games/pvz/index.html']
 };
 
 // 记录本次安装是否为全新安装：全新安装没有历史缓存需要失效，避免激活时机晚于首次加载时把刚写入的新 HTML 误删
