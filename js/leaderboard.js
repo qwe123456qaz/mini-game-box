@@ -306,7 +306,7 @@
     trap: {
       label: '通关进度', unit: '关', better: 'high', kind: 'stored', min: 1, max: 104,
       read: function () {
-        var o = readJSON('trap50_save_v1');
+        var o = readJSON('trap50_nxw_save_v1');
         var c = o ? numOrNull(o.cleared) : null;
         if (c === null) return null;
         return Math.max(0, Math.floor(c) + 1);

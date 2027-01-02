@@ -679,10 +679,12 @@ const G = {
 /* ===== 进度存档（localStorage）+ 防作弊校验 =====
    存档带设备绑定签名：手改数字 / 跳关 / 伪造成绩都会校验失败 → 进度作废、不上榜。
    说明：网页游戏跑在浏览器里，没法做到 100% 防住改源码的人，但改存档、跳关、加速这些常见开挂都会被抓。 */
-const SAVE_KEY = 'trap50_save_v1';
-const STATS_KEY = 'trap50_stats_v1';
-const BAK_SAVE_KEY = 'trap50_save_bak_v1';
-const BAK_STATS_KEY = 'trap50_stats_bak_v1';
+const SAVE_KEY = 'trap50_nxw_save_v1';
+const STATS_KEY = 'trap50_nxw_stats_v1';
+const BAK_SAVE_KEY = 'trap50_nxw_save_bak_v1';
+const BAK_STATS_KEY = 'trap50_nxw_stats_bak_v1';
+const LEGACY_SAVE_KEYS = ['trap50_save_v1', 'trap50_save_bak_v1'];
+const LEGACY_STATS_KEYS = ['trap50_stats_v1', 'trap50_stats_bak_v1'];
 const DEV_KEY = 'trap50_dev_v1';
 const FLAG_KEY = 'trap50_flag_v1';
 const MIN_FULL_RUN = 120;   // 100 关全通理论极限远高于 2 分钟，低于此值判为开挂
@@ -770,7 +772,7 @@ function loadSave() {
     if (r === 'speed' || r === 'skip-level' || r === 'bad-level') { G.tamper = true; G.tamperReason = r; if (r !== 'speed') G.cheatLock = true; }
   }
   // ---- 进度：优先用签名合法的，其次读备份，最后宽松解析（旧版/被旧标签页覆盖的格式） ----
-  const pc = [_readObj(SAVE_KEY), _readObj(BAK_SAVE_KEY)];
+  const pc = [_readObj(SAVE_KEY), _readObj(BAK_SAVE_KEY)].concat(LEGACY_SAVE_KEYS.map(function (k) { return _readObj(k); }));
   let pSave = null, unverified = false;
   for (const d of pc) { if (_saveSignedOk(d)) { pSave = d; break; } }
   if (!pSave) {
@@ -787,7 +789,7 @@ function loadSave() {
     G.cleared = c; G.unlocked = Math.min(NORMAL_LEVELS - 1, c + 1);
   }
   // ---- 累计统计 ----
-  const sc = [_readObj(STATS_KEY), _readObj(BAK_STATS_KEY)];
+  const sc = [_readObj(STATS_KEY), _readObj(BAK_STATS_KEY)].concat(LEGACY_STATS_KEYS.map(function (k) { return _readObj(k); }));
   let pStats = null, sUnv = false;
   for (const d of sc) { if (_statsSignedOk(d) && d.deaths >= 0 && d.time >= 0 && d.best >= 0 && d.best <= 86400) { pStats = d; break; } }
   if (!pStats) {
